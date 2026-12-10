@@ -20,7 +20,7 @@
     "dotenv": "^17.4.2",
     "exceljs": "^4.4.0",
     "express": "^5.2.1",
-    "mongoose": "^9.9.5"
+    "mongoose": "^9.13.4"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
@@ -28,5 +28,8 @@
     "@types/node": "^26.4.1",
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "unzipper": "^0.12.4"
   }
 }

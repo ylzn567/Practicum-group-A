@@ -12,7 +12,11 @@ FROM node:22-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+# apk upgrade: מעדכן חבילות מערכת (openssl, zlib, busybox) גם אם תמונת הבסיס במטמון ישנה
+# אחרי ההתקנה מוחקים את npm עצמו: הוא לא נדרש להרצה, והתלויות שלו (tar, pacote, sigstore, cross-spawn) מופיעות בסריקות אבטחה
+RUN apk upgrade --no-cache \
+    && npm ci --omit=dev && npm cache clean --force \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=build /app/dist ./dist
 EXPOSE 5000
 USER node
