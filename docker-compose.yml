@@ -18,7 +18,7 @@ x-mongo-uri: &mongo-uri MONGO_URI=${MONGO_URI:-mongodb://mongo:27017/recruitment
 
 services:
   mongo:
-    image: mongo:7
+    build: ./mongo
     restart: unless-stopped
     volumes:
       - mongo-data:/data/db
