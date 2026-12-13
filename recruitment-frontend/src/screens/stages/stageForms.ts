@@ -45,6 +45,10 @@ export interface CriterionFormValues extends Record<string, string> {
   maxScore: string;
   weightPercent: string;
   descriptionGuide: string;
+  /** חלופות של תנאי סף, אחת בכל שורה */
+  options: string;
+  /** "TAKAM" או ריק. לא נערך בטופס, רק נשמר כדי שהתג וההסבר יוצגו */
+  source: string;
 }
 
 export const EMPTY_CRITERION_FORM: CriterionFormValues = {
@@ -55,12 +59,26 @@ export const EMPTY_CRITERION_FORM: CriterionFormValues = {
   maxScore: "",
   weightPercent: "",
   descriptionGuide: "",
+  options: "",
+  source: "",
 };
 
-export const criterionToForm = (criterion: CriterionTemplate) =>
-  toFormValues(EMPTY_CRITERION_FORM, criterion);
+// toFormValues הופך מערך ל-"א,ב", ופסיק יכול להופיע בתוך חלופה. לכן שורה לכל חלופה
+export const criterionToForm = (criterion: CriterionTemplate): CriterionFormValues => ({
+  ...toFormValues(EMPTY_CRITERION_FORM, criterion),
+  options: (criterion.options ?? []).join("\n"),
+});
 
-/** תנאי סף הוא שער עובר/לא עובר, ולכן אין לו שיטת ניקוד, ערך יעד או משקל */
+/** שורה לכל חלופה, בלי שורות ריקות. אין חלופות = undefined */
+export function parseOptions(value: string): string[] | undefined {
+  const options = value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return options.length > 0 ? options : undefined;
+}
+
+/** תנאי סף הוא שער עובר/לא עובר, ולכן אין לו שיטת ניקוד, ערך יעד או משקל. רק לו יש חלופות */
 export function validateCriterionForm(values: CriterionFormValues): FormErrors<CriterionFormValues> {
   const isRatio = values.scoringMethod === "RATIO";
   return onlyErrors({
@@ -85,6 +103,8 @@ export function criterionToPayload(values: CriterionFormValues): CriterionTempla
     maxScore: isScored && !isRatio ? Number(values.maxScore) : undefined,
     weightPercent: isScored ? Number(values.weightPercent) : undefined,
     descriptionGuide: text(values.descriptionGuide),
+    options: isScored ? undefined : parseOptions(values.options),
+    source: values.source === "TAKAM" ? "TAKAM" : undefined,
   };
 }
 

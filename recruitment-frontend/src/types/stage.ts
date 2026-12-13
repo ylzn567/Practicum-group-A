@@ -22,6 +22,10 @@ export interface Criterion {
   weightPercent?: number;
   maxScore?: number;
   descriptionGuide?: string;
+  /** בתנאי סף: חלופות, ועמידה באחת מהן מספיקה */
+  options?: string[];
+  /** "TAKAM" = נוצר מקטלוג התכ"ם ומתחלף כשמשנים את התפקיד או הרמה */
+  source?: "TAKAM";
 }
 
 export const CRITERION_TYPE_LABELS: Record<CriterionType, string> = {

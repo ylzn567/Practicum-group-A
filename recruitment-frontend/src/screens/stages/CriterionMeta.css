@@ -1,0 +1,68 @@
+/* מתאר במקום רקע מלא, כדי שלא יתבלבל עם תגי הסוג (תנאי סף / מנוקד) שלידו */
+.takam-badge {
+  color: var(--rf-primary-ink);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--rf-primary) 55%, transparent);
+  white-space: nowrap;
+}
+
+.takam-badge::before {
+  display: none;
+}
+
+.criterion-options {
+  font-family: var(--rf-font-body);
+  font-size: 13px;
+  color: var(--rf-ink-muted);
+  margin-top: 4px;
+}
+
+.criterion-options__title {
+  font-family: var(--rf-font-display);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rf-ink-faint);
+}
+
+.criterion-options__list {
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+}
+
+.criterion-options__list li {
+  margin-bottom: 2px;
+  overflow-wrap: anywhere;
+}
+
+.criterion-options--compact summary {
+  font-family: var(--rf-font-display);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rf-primary);
+  cursor: pointer;
+  width: fit-content;
+}
+
+.criterion-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* ===== שחזור תנאי הסף מהתכ"ם (בדיקת המוכנות וכרטיס שלב תנאי הסף) ===== */
+
+.takam-restore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.takam-issues {
+  margin: 8px 0 0;
+  padding-inline-start: 20px;
+  font-size: 13.5px;
+  color: var(--rf-status-cancelled);
+}

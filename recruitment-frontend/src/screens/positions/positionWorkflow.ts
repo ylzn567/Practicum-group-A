@@ -38,10 +38,17 @@ export const isFinalStatus = (status: PositionStatus) =>
 export const isContentLocked = (status: PositionStatus) =>
   status === "CANCELLED" || STATUS_FLOW.indexOf(status) >= STATUS_FLOW.indexOf("PUBLISHED");
 
-/** תיאור ומועד הגשה נשארים פתוחים גם אחרי הפרסום (למשל הארכת מועד), עד סטטוס סופי */
-const OPEN_AFTER_PUBLISH: (keyof PositionFormValues)[] = ["description", "submissionDeadline"];
+/**
+ * שדה בטופס המשרה, או "managerRequest" לדרישת המנהל כולה (היא נשלחת ונשמרת כיחידה אחת).
+ * כל השדות חוץ מ-OPEN_AFTER_PUBLISH ננעלים מהפרסום, ובהם התפקיד מהתכ"ם, השקלול ודרישת המנהל:
+ * הספקים מתמחרים ומגישים מועמדים לפיהם.
+ */
+export type LockableField = keyof PositionFormValues | "managerRequest";
 
-export function isFieldLocked(status: PositionStatus, field: keyof PositionFormValues): boolean {
+/** תיאור ומועד הגשה נשארים פתוחים גם אחרי הפרסום (למשל הארכת מועד), עד סטטוס סופי */
+const OPEN_AFTER_PUBLISH: LockableField[] = ["description", "submissionDeadline"];
+
+export function isFieldLocked(status: PositionStatus, field: LockableField): boolean {
   if (isFinalStatus(status)) return true;
   return isContentLocked(status) && !OPEN_AFTER_PUBLISH.includes(field);
 }

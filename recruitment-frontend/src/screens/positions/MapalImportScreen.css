@@ -32,8 +32,97 @@
 
 .import__grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1.5fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr);
   gap: 0 16px;
+}
+
+.import__grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* בלי זה רשימה ארוכה (סוגי משרה) מרחיבה את העמודה מעבר למסך צר */
+.import__grid .rf-input,
+.import__grid .rf-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.import__lead {
+  font-family: var(--rf-font-display);
+  font-size: 13px;
+  color: var(--rf-ink-muted);
+  margin: 6px 0 14px;
+}
+
+.import__check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-family: var(--rf-font-body);
+  font-size: 14.5px;
+  color: var(--rf-ink);
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.import__check input {
+  margin-top: 4px;
+  accent-color: var(--rf-primary);
+}
+
+.import__check--disabled {
+  color: var(--rf-ink-faint);
+  cursor: not-allowed;
+}
+
+.import__check-hint {
+  display: block;
+  font-family: var(--rf-font-display);
+  font-size: 12.5px;
+  color: var(--rf-ink-faint);
+  margin-top: 3px;
+}
+
+/* פרטים שזוהו בקובץ ועוברים כמו שהם */
+.import__detected {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 4px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--rf-line);
+}
+
+.import__detected dt {
+  font-family: var(--rf-font-display);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--rf-ink-faint);
+  margin-bottom: 3px;
+}
+
+.import__detected dd {
+  font-family: var(--rf-font-body);
+  font-size: 14.5px;
+  color: var(--rf-ink);
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.import__detected-wide {
+  flex-basis: 100%;
+}
+
+.import__replaced {
+  font-family: var(--rf-font-body);
+  font-size: 13.5px;
+  color: var(--rf-ink);
+  background: color-mix(in srgb, var(--rf-primary) 9%, transparent);
+  border-inline-start: 3px solid var(--rf-primary);
+  border-radius: 4px;
+  padding: 8px 12px;
+  margin: 0 0 12px;
 }
 
 .import__footnote {
@@ -44,7 +133,8 @@
 }
 
 @media (max-width: 720px) {
-  .import__grid {
+  .import__grid,
+  .import__grid--3 {
     grid-template-columns: 1fr;
   }
 }

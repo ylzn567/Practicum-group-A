@@ -36,6 +36,7 @@ export function StagesBuilderScreen({ positionId, onBack }: StagesBuilderScreenP
           <StagesEditor
             positionId={position._id}
             readOnly={isContentLocked(position.status ?? "DRAFT")}
+            takamRole={position.takamRole}
           />
         </div>
       )}

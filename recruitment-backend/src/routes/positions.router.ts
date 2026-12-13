@@ -6,6 +6,7 @@ import { createPositionFromDraft, parseMapalFile } from "../services/mapalImport
 import {
   createPositionWithTemplate,
   deletePosition,
+  restoreTakamThresholds,
   updatePosition,
 } from "../services/position.service";
 
@@ -48,6 +49,12 @@ router.post(
 /** יוצר משרה, שלבים וקריטריונים מטיוטה שאושרה. המבנה בא מהקובץ ולא מתבנית קטגוריה */
 router.post("/import-mapal", async (req, res) => {
   res.status(201).json(await createPositionFromDraft(req.body));
+});
+
+/** מחזיר את תנאי הסף של התפקיד מהקטלוג למשרה, אחרי שנמחקו או נערכו. רק לפני הפרסום */
+router.post("/:id/takam-thresholds", async (req, res) => {
+  const found = await restoreTakamThresholds(String(req.params.id));
+  found ? res.status(204).send() : res.status(404).json({ error: "Not found" });
 });
 
 // שאר ה-CRUD גנרי. יצירה מעתיקה תבנית קטגוריה, עדכון בודק סטטוס ונעילה,

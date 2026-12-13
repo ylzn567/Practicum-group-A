@@ -1,0 +1,232 @@
+.takam__block {
+  margin-bottom: 16px;
+}
+
+.takam__about {
+  font-family: var(--rf-font-body);
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--rf-ink-muted);
+  margin: 10px 0 0;
+  padding-inline-start: 20px;
+}
+
+.takam__about li {
+  margin-bottom: 4px;
+}
+
+.takam__stats,
+.takam__count {
+  font-family: var(--rf-font-display);
+  font-size: 12.5px;
+  color: var(--rf-ink-faint);
+  margin: 10px 0 0;
+}
+
+.takam__count {
+  margin: 0 0 10px;
+}
+
+/* ===== סינון ===== */
+
+.takam__filters {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.takam__filter {
+  display: flex;
+  flex-direction: column;
+}
+
+/* למערכת העיצוב אין תיבת סימון; זו מיושרת לגובה השדות שלידה */
+.takam__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-family: var(--rf-font-display);
+  font-size: 13.5px;
+  color: var(--rf-ink-muted);
+  cursor: pointer;
+}
+
+.takam__check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--rf-primary);
+}
+
+/* ===== טבלת התפקידים ===== */
+
+.takam__cluster-title {
+  margin-bottom: 8px;
+}
+
+.takam__row {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.takam__row:hover {
+  background: color-mix(in srgb, var(--rf-primary) 6%, transparent);
+}
+
+.takam__row--inactive td {
+  color: var(--rf-ink-faint);
+}
+
+.takam__code {
+  white-space: nowrap;
+  font-family: var(--rf-font-mono);
+  font-size: 13px;
+}
+
+.takam__name {
+  min-width: 200px;
+}
+
+.takam__toggle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--rf-font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rf-primary-ink);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: right;
+}
+
+.takam__row--inactive .takam__toggle {
+  color: var(--rf-ink-muted);
+}
+
+.takam__toggle:hover {
+  text-decoration: underline;
+}
+
+.takam__chevron {
+  font-size: 11px;
+  color: var(--rf-ink-faint);
+}
+
+.takam__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.rf-table th.takam__rate,
+.rf-table td.takam__rate {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.takam__actions {
+  flex-wrap: nowrap;
+}
+
+.takam__details-row td {
+  background: color-mix(in srgb, var(--rf-primary) 4%, var(--rf-paper));
+}
+
+.takam__state-actions,
+.takam__footer {
+  margin-top: 16px;
+}
+
+/* ===== פירוט תפקיד ===== */
+
+.takam-details {
+  padding: 6px 4px 10px;
+}
+
+.takam-details__levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.takam-details__level {
+  padding: 12px 14px;
+  border: 1px solid var(--rf-line);
+  border-radius: 4px;
+  background: var(--rf-paper-raised);
+}
+
+.takam-details__heading {
+  font-family: var(--rf-font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--rf-ink);
+  margin: 0 0 6px;
+}
+
+.takam-details__meta {
+  font-family: var(--rf-font-display);
+  font-size: 12.5px;
+  color: var(--rf-ink-faint);
+  margin: 0 0 8px;
+}
+
+.takam-details__text {
+  font-family: var(--rf-font-body);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--rf-ink-muted);
+  margin: 0 0 6px;
+}
+
+.takam-details__list {
+  font-family: var(--rf-font-body);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--rf-ink-muted);
+  margin: 0 0 14px;
+  padding-inline-start: 20px;
+}
+
+.takam-details__list li {
+  margin-bottom: 6px;
+}
+
+.takam-details__chips {
+  display: inline-flex;
+  gap: 4px;
+  margin-inline-start: 8px;
+  vertical-align: middle;
+}
+
+.takam-chip {
+  font-family: var(--rf-font-display);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 10px;
+  color: var(--rf-primary-ink);
+  background: color-mix(in srgb, var(--rf-primary) 14%, transparent);
+}
+
+@media (max-width: 720px) {
+  .takam__filters {
+    grid-template-columns: 1fr;
+  }
+
+  .takam__check {
+    min-height: auto;
+  }
+
+  .takam__actions {
+    flex-wrap: wrap;
+  }
+}

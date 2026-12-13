@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { createGenericRouter } from "./generic.router";
 import positionsRouter from "./positions.router";
+import takamRouter from "./takam.router";
 
 import { jobCategoryRepository } from "../models/jobCategory.model";
 import { stageRepository } from "../models/stage.model";
@@ -38,6 +39,8 @@ router.use(
   })
 );
 router.use("/companies", createGenericRouter(companyRepository));
+// קטלוג התפקידים של הודעת התכ"ם: מקור תנאי הסף והתעריפים של כל משרה
+router.use("/takam-roles", takamRouter);
 
 // קבוצות ב׳/ג׳ יוסיפו כאן את הראוטים שלהן באותה צורה
 

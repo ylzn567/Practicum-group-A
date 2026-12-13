@@ -25,8 +25,10 @@ export class Repository<T> {
     return populate.length > 0 ? query.populate(populate) : query;
   }
 
+  // עטיפה ב-$set: הגוף הוא תמיד ערכי שדות, אף פעם לא אופרטור ($unset, $inc...) שעוקף את השירותים.
+  // לנתונים רגילים זה זהה לעדכון בלי עטיפה (mongoose עוטף בעצמו, ומפתח undefined נזרק בשניהם)
   async update(id: string, data: Partial<T>): Promise<T | null> {
-    return this.model.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+    return this.model.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true });
   }
 
   async remove(id: string): Promise<void> {

@@ -4,17 +4,33 @@ import { Button, Card, Heading, Text } from "../../design-system/components";
 import { useAction } from "../../hooks/useAction";
 import { useLoad } from "../../hooks/useLoad";
 import { getStageTree, stagesApi } from "../../services/entities";
+import type { TakamRoleSnapshot } from "../../types/takam";
+import type { Stage } from "../../types/stage";
+import { takamThresholdIssues } from "../positions/takamThresholds";
+import { RestoreTakamButton } from "./RestoreTakamButton";
 import { StageCard } from "./StageCard";
 import { sumStageWeights } from "./stageForms";
 import { WeightMeter } from "./WeightMeter";
 import "./StagesBuilderScreen.css";
 
+/** כמו בשרת (applyTakamThresholds): לשם השלב הזה נכנסים תנאי הסף של התכ"ם */
+const isThresholdStage = (stage: Stage) => (stage.weightPercent ?? 0) === 0 && /תנאי\s*סף/.test(stage.name);
+
 /**
  * עורך השלבים והקריטריונים של משרה. משובץ גם במסך עריכת המשרה וגם במסך השלבים העצמאי,
  * ולכן אין לו כותרת עמוד משלו.
  * readOnly: המשרה פורסמה, והשלבים מוצגים בלי אפשרות לשנות (השרת אוכף את אותה נעילה).
+ * takamRole: העותק של התפקיד שעל המשרה, כדי לסמן תנאי סף של התכ"ם שנמחקו או נערכו ולהציע שחזור.
  */
-export function StagesEditor({ positionId, readOnly = false }: { positionId: string; readOnly?: boolean }) {
+export function StagesEditor({
+  positionId,
+  readOnly = false,
+  takamRole,
+}: {
+  positionId: string;
+  readOnly?: boolean;
+  takamRole?: TakamRoleSnapshot;
+}) {
   // אחרי כל שינוי טוענים מחדש: עם כמות הנתונים כאן זה זול, וחוסך באגים של סנכרון מול השרת
   const load = useLoad(() => getStageTree(positionId), [positionId]);
   const action = useAction();
@@ -38,6 +54,13 @@ export function StagesEditor({ positionId, readOnly = false }: { positionId: str
             });
             load.reload();
           });
+
+        // אותו כלל כמו בבדיקת המוכנות ובשרת: הבדיקה על כל השלבים, והשחזור נכנס לשלב תנאי הסף
+        const takamIssues =
+          takamRole && !readOnly
+            ? takamThresholdIssues(stages.flatMap((stage) => criteriaByStage[stage._id] ?? []), takamRole)
+            : [];
+        const thresholdStage = stages.find(isThresholdStage);
 
         // החלפת order בין שני שלבים שכנים
         const moveStage = (index: number, direction: "up" | "down") => {
@@ -66,6 +89,18 @@ export function StagesEditor({ positionId, readOnly = false }: { positionId: str
             )}
 
             <ErrorAlert message={action.error} />
+
+            {/* אין שלב תנאי סף: השחזור ייצור אותו בראש הרשימה */}
+            {takamIssues.length > 0 && !thresholdStage && (
+              <div className="stages__summary">
+                <Card>
+                  <Notice>
+                    {`במשרה אין שלב תנאי סף עם תנאי הסף של התכ״ם (${takamIssues.join("; ")}), ולכן היא לא תעבור לוועדה. השחזור ייצור את השלב ואת תנאי הסף מהתפקיד שנשמר על המשרה.`}
+                  </Notice>
+                  <RestoreTakamButton positionId={positionId} onRestored={load.reload} />
+                </Card>
+              </div>
+            )}
 
             {stages.length > 0 && (
               <div className="stages__summary">
@@ -100,6 +135,7 @@ export function StagesEditor({ positionId, readOnly = false }: { positionId: str
                   isFirst={index === 0}
                   isLast={index === stages.length - 1}
                   readOnly={readOnly}
+                  takamIssues={stage === thresholdStage ? takamIssues : undefined}
                   onChanged={load.reload}
                   onMove={(direction) => moveStage(index, direction)}
                 />

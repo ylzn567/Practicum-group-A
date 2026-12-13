@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { ErrorAlert } from "../../components/FormFields";
+import { ErrorAlert, Notice } from "../../components/FormFields";
 import { Badge, Button, Card, Heading, Text } from "../../design-system/components";
 import { useAction } from "../../hooks/useAction";
 import { useForm } from "../../hooks/useForm";
@@ -8,6 +8,7 @@ import { criteriaApi, stagesApi } from "../../services/entities";
 import type { Criterion, Stage } from "../../types/stage";
 import { CriteriaTable } from "./CriteriaTable";
 import { CriterionEditor } from "./CriterionEditor";
+import { RestoreTakamButton } from "./RestoreTakamButton";
 import { StageFields } from "./StageFields";
 import {
   hasScoredCriteria,
@@ -25,6 +26,8 @@ type StageCardProps = {
   isLast: boolean;
   /** המשרה פורסמה: מציגים את השלב בלי פעולות עריכה */
   readOnly?: boolean;
+  /** רק בשלב תנאי הסף: מה חסר או לא תואם בתנאי הסף של התכ"ם (ריק = תקין) */
+  takamIssues?: string[];
   onChanged: () => void;
   onMove: (direction: "up" | "down") => void;
 };
@@ -35,6 +38,7 @@ export function StageCard({
   isFirst,
   isLast,
   readOnly = false,
+  takamIssues = [],
   onChanged,
   onMove,
 }: StageCardProps) {
@@ -68,7 +72,9 @@ export function StageCard({
     action.run(async () => {
       await criteriaApi.remove(criterion._id);
       onChanged();
-    }, `למחוק את הקריטריון "${criterion.name}"?`);
+    }, criterion.source === "TAKAM"
+      ? `למחוק את הקריטריון "${criterion.name}"? הוא תנאי סף מקטלוג התכ״ם, ובלעדיו המשרה לא תעבור לוועדה. הוא ייווצר מחדש בשמירה הבאה של המשרה (אם אין בה קריטריון אחר באותו שם), או בכפתור "שחזור תנאי הסף מהתכ״ם" שבשלב תנאי הסף.`
+      : `למחוק את הקריטריון "${criterion.name}"?`);
 
   return (
     <div className="stage-card">
@@ -133,6 +139,20 @@ export function StageCard({
                   <WeightMeter total={sumCriteriaWeights(criteria)} label="סכום משקלי הקריטריונים" />
                 )}
               </div>
+
+              {!readOnly && takamIssues.length > 0 && (
+                <>
+                  <Notice>
+                    תנאי הסף של התכ״ם בשלב הזה לא תואמים לתפקיד שנשמר על המשרה, ולכן היא לא תעבור לוועדה:
+                  </Notice>
+                  <ul className="takam-issues">
+                    {takamIssues.map((issue) => (
+                      <li key={issue}>{issue}</li>
+                    ))}
+                  </ul>
+                  <RestoreTakamButton positionId={stage.positionId} onRestored={onChanged} />
+                </>
+              )}
 
               {criteria.length === 0 ? (
                 <Text>אין עדיין קריטריונים בשלב הזה.</Text>

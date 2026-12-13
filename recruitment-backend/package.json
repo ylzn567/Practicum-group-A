@@ -9,6 +9,7 @@
     "prestart": "npm run build",
     "start": "node dist/index.js",
     "seed": "ts-node --transpile-only src/scripts/seed.ts",
+    "sync:takam": "ts-node --transpile-only src/scripts/syncTakam.ts",
     "migrate:statuses": "ts-node --transpile-only src/scripts/migratePositionStatuses.ts"
   },
   "description": "",

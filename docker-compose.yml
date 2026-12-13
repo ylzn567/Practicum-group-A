@@ -2,6 +2,8 @@
 #
 #   docker compose up --build                       הפעלה (האתר: http://localhost:8080, הפורטים מוגדרים ב-docker-compose.override.yml)
 #   docker compose --profile tools run --rm seed    מילוי נתוני דמו (מוחק את האוספים של קבוצה א׳!)
+#   docker compose --profile tools run --rm seed npx ts-node --transpile-only src/scripts/syncTakam.ts --force
+#                                                   טעינה מחדש של קטלוג התכ"ם מהקובץ (השרת מסנכרן לבד בכל עלייה; --force דורס גם עריכות ידניות)
 #   docker compose down                             עצירה (הנתונים נשמרים)
 #   docker compose down -v                          עצירה ומחיקת הנתונים
 #

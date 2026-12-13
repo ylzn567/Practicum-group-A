@@ -103,6 +103,19 @@ body {
   margin-inline-end: auto;
 }
 
+/* בטלפון ארבעת הקישורים וכפתורי המעטפת לא נכנסים בשורה אחת */
+@media (max-width: 720px) {
+  .app-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .app-bar__nav {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
+
 .app-bar__link {
   font-family: var(--rf-font-display);
   font-size: 14.5px;

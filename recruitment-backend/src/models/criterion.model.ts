@@ -11,6 +11,8 @@ export const criterionFields = {
   weightPercent: Number,
   maxScore: Number,
   descriptionGuide: String,
+  options: { type: [String], default: undefined },
+  source: { type: String, enum: ["TAKAM"] },
 };
 
 export const { Model: CriterionModel, repository: criterionRepository } =

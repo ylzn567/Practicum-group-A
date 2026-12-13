@@ -175,6 +175,7 @@
 .detail__criterion {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   color: var(--rf-ink-muted);
 }
@@ -201,4 +202,70 @@
   .detail__grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ===== אזהרה בבדיקות המוכנות: מוצגת, לא חוסמת ===== */
+
+.checklist__item--warn .checklist__mark {
+  color: var(--rf-status-pending);
+  /* "!" צר מ-✓ ו-✕, ולכן מקבל רוחב קבוע כדי שהטקסטים יתיישרו */
+  min-width: 0.9em;
+  text-align: center;
+}
+
+.checklist__item--ok .checklist__mark,
+.checklist__item--fail .checklist__mark {
+  min-width: 0.9em;
+  text-align: center;
+}
+
+.checklist__item--fail .checklist__mark {
+  color: var(--rf-status-cancelled);
+}
+
+.checklist__tag {
+  font-family: var(--rf-font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--rf-status-pending);
+  margin-inline-end: 6px;
+}
+
+/* ===== דרישת המנהל ===== */
+
+.detail__long {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 0 4px;
+}
+
+/* טקסט חופשי של המנהל: שומרים על שבירות השורה שהוקלדו */
+.detail__value--text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.detail__list {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+.detail__list li {
+  margin-bottom: 3px;
+}
+
+.detail__missing {
+  font-family: var(--rf-font-body);
+  font-size: 14px;
+  color: var(--rf-ink);
+  background: color-mix(in srgb, var(--rf-status-pending) 12%, transparent);
+  border-inline-start: 3px solid var(--rf-status-pending);
+  border-radius: 4px;
+  padding: 8px 12px;
+  margin: 12px 0 0;
+}
+
+.detail__value {
+  overflow-wrap: anywhere;
 }

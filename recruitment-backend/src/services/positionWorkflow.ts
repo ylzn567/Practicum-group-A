@@ -1,8 +1,12 @@
+import { Types } from "mongoose";
 import { POSITION_STATUS_LABELS } from "../constants";
 import { BadRequestError } from "../middleware/errorHandler";
+import { CriterionModel } from "../models/criterion.model";
 import { positionRepository } from "../models/position.model";
-import { stageRepository } from "../models/stage.model";
-import { Position, PositionStatus } from "../types";
+import { StageModel, stageRepository } from "../models/stage.model";
+import { Criterion, Position, PositionInput, PositionStatus, Stage } from "../types";
+import { describeMissing, managerRequestKey, missingManagerRequestFields } from "./managerRequest";
+import { maxAllowedRate, takamThresholdIssues } from "./takamPosition.service";
 
 /**
  * כללי חיי התיחור: אילו מעברי סטטוס מותרים, ומה ננעל בכל שלב.
@@ -53,7 +57,11 @@ const FIELD_LABELS = {
   durationMonths: "משך ההתקשרות",
   description: "תיאור התפקיד",
   submissionDeadline: "מועד אחרון להגשה",
-} satisfies Partial<Record<keyof Position, string>>;
+  takamRoleCode: 'תפקיד לפי התכ"ם',
+  costWeightPercent: "משקל עלות",
+  minQualityScore: "ציון איכות מינימלי",
+  managerRequest: "דרישת המנהל",
+} satisfies Partial<Record<keyof PositionInput, string>>;
 
 type EditableField = keyof typeof FIELD_LABELS;
 
@@ -81,8 +89,20 @@ function isSameValue(current: unknown, incoming: unknown): boolean {
   return normalize(current) === normalize(incoming);
 }
 
+// קוד התפקיד לא שמור על המשרה כשדה, אלא בתוך העותק מהקטלוג
+const currentValueOf = (position: Position, field: EditableField): unknown =>
+  field === "takamRoleCode" ? position.takamRole?.code : position[field];
+
+// דרישת המנהל היא אובייקט: משווים לפי תוכן, כי תאריכים מגיעים מהטופס כמחרוזת ומהמסד כ-Date
+function isUnchanged(position: Position, field: EditableField, incoming: unknown): boolean {
+  if (field === "managerRequest") {
+    return managerRequestKey(position.managerRequest) === managerRequestKey(incoming as Position["managerRequest"]);
+  }
+  return isSameValue(currentValueOf(position, field), incoming);
+}
+
 /** בודק עדכון משרה מול הסטטוס הנוכחי שלה: מעבר הסטטוס מותר, ואף שדה נעול לא משתנה */
-export function assertPositionUpdate(current: Position, changes: Partial<Position>): void {
+export function assertPositionUpdate(current: Position, changes: PositionInput): void {
   const from = current.status ?? "DRAFT";
   const to = changes.status;
 
@@ -91,8 +111,11 @@ export function assertPositionUpdate(current: Position, changes: Partial<Positio
     throw new BadRequestError(`לא ניתן להעביר משרה מ"${labelOf(from)}" ל"${labelOf(to)}"`);
   }
 
+  // מעבר לנוסח הנוכחי בקטלוג משנה את התפקיד גם כשהקוד והרמה נשארים
   const changed = lockedFieldsOf(from).filter(
-    (field) => field in changes && !isSameValue(current[field], changes[field])
+    (field) =>
+      (field in changes && !isUnchanged(current, field, changes[field])) ||
+      (field === "takamRoleCode" && changes.refreshTakamRole === true)
   );
   if (changed.length > 0) {
     const fields = changed.map((field) => FIELD_LABELS[field]).join(", ");
@@ -107,6 +130,90 @@ export function assertPositionDeletable(position: Position): void {
   if (isContentLocked(status)) {
     const fix = FINAL_STATUSES.includes(status) ? "" : " אפשר לבטל את התיחור.";
     throw new BadRequestError(`לא ניתן למחוק משרה בסטטוס "${labelOf(status)}".${fix}`);
+  }
+}
+
+/** הוועדה מקבלת את המפ"ל ואת דרישת המנהל, ולכן לפני שליחה אליה (וגם לפני פרסום) הם חייבים להיות שלמים */
+const GUARDED_STATUSES: PositionStatus[] = ["PENDING_COMMITTEE_APPROVAL", "PUBLISHED"];
+
+/** מה המשרה תכיל אחרי העדכון. כשהתפקיד מוחלף באותה בקשה, תנאי הסף שלו ייכתבו מחדש */
+export interface TransitionCandidate extends Pick<Position, "takamRole" | "managerRequest" | "maxHourlyRate"> {
+  takamThresholdsPending?: boolean;
+}
+
+type StoredStage = Stage & { _id: Types.ObjectId };
+
+/** השלבים של המשרה והקריטריונים של כל אחד, לבדיקות שצריכות את המבנה כולו */
+export async function loadPositionStructure(positionId: string | Types.ObjectId) {
+  const stages = await StageModel.find({ positionId }).lean<StoredStage[]>();
+  const criteria = await CriterionModel.find({ stageId: { $in: stages.map((stage) => stage._id) } }).lean<Criterion[]>();
+  const criteriaOf = (stage: StoredStage) => criteria.filter((criterion) => String(criterion.stageId) === String(stage._id));
+  return { stages, criteria, criteriaOf };
+}
+
+const stageNames = (stages: Stage[]) => stages.map((stage) => `"${stage.name}"`).join(", ");
+
+/**
+ * המשקלים שנכנסים לנוסחת האיכות במפ"ל: השלבים יחד 100%, ובכל שלב משוקלל יש קריטריון מנוקד.
+ * שלב משוקלל עם תנאי סף בלבד נשמט מהנוסחה, וציון האיכות לא יכול להגיע ל-100.
+ */
+function stageWeightIssues({ stages, criteriaOf }: Awaited<ReturnType<typeof loadPositionStructure>>): string[] {
+  if (stages.length === 0) return ["אין שלבים במשרה"];
+  const problems: string[] = [];
+  const total = stages.reduce((sum, stage) => sum + (Number(stage.weightPercent) || 0), 0);
+  // סבילות לשברים כמו 33.3 + 33.3 + 33.4
+  if (Math.abs(total - 100) > 0.01) problems.push(`סכום משקלי השלבים הוא ${Math.round(total * 100) / 100}% ולא 100%`);
+  const unscored = stages.filter(
+    (stage) => (stage.weightPercent ?? 0) > 0 && !criteriaOf(stage).some((criterion) => criterion.type === "SCORED")
+  );
+  if (unscored.length > 0) {
+    problems.push(`אין קריטריון מנוקד בשלב במשקל גדול מ-0: ${stageNames(unscored)}`);
+  }
+  return problems;
+}
+
+/**
+ * בדיקת המוכנות בשרת למעבר לוועדה ולפרסום. נפרדת מ-assertPositionUpdate כי היא צריכה את השלבים מהמסד.
+ * רק מעבר לתוך הסטטוסים האלה נבדק: משרה שכבר עברה אותם לא נחסמת בדיעבד.
+ */
+export async function assertTransitionReady(
+  positionId: string,
+  current: Position,
+  to: PositionStatus | undefined,
+  next: TransitionCandidate
+): Promise<void> {
+  const from = current.status ?? "DRAFT";
+  if (!to || to === from || !GUARDED_STATUSES.includes(to)) return;
+
+  const problems: string[] = [];
+  const role = next.takamRole;
+  if (!role) problems.push('לא נבחר תפקיד מקטלוג התכ"ם');
+
+  const missing = missingManagerRequestFields(next.managerRequest, role);
+  if (!next.managerRequest) problems.push("לא הוזנה דרישת מנהל");
+  else if (missing.length > 0) problems.push(`דרישת המנהל לא שלמה (חסר: ${describeMissing(missing)})`);
+
+  if (role) {
+    const cap = maxAllowedRate(role, next.managerRequest?.workLocation);
+    if (next.maxHourlyRate === undefined || next.maxHourlyRate === null) {
+      problems.push("לא הוגדר תעריף שעתי מרבי");
+    } else if (next.maxHourlyRate > cap) {
+      problems.push(`התעריף השעתי המרבי (${next.maxHourlyRate} ₪) גבוה מהמותר בתכ"ם (${cap} ₪)`);
+    }
+  }
+
+  const structure = await loadPositionStructure(positionId);
+  // הסימון TAKAM לבדו לא מספיק: התוכן חייב להיות זהה למה שהקטלוג מייצר לתפקיד ולרמה
+  if (role && !next.takamThresholdsPending) {
+    const issues = takamThresholdIssues(structure.criteria, role);
+    if (issues.length > 0) {
+      problems.push(`תנאי הסף מהתכ"ם לא תקינים (${issues.join(", ")}). אפשר לשחזר אותם ממסך המשרה`);
+    }
+  }
+  problems.push(...stageWeightIssues(structure));
+
+  if (problems.length > 0) {
+    throw new BadRequestError(`לא ניתן להעביר את המשרה ל"${labelOf(to)}": ${problems.join("; ")}.`);
   }
 }
 

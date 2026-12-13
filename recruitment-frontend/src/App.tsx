@@ -20,6 +20,8 @@ import { PositionDetailScreen } from "./screens/positions/PositionDetailScreen";
 import { PositionFormScreen } from "./screens/positions/PositionFormScreen";
 import { PositionsListScreen } from "./screens/positions/PositionsListScreen";
 import { StagesBuilderScreen } from "./screens/stages/StagesBuilderScreen";
+import { TakamCatalogScreen } from "./screens/takam/TakamCatalogScreen";
+import { TakamRoleEditorScreen } from "./screens/takam/TakamRoleEditorScreen";
 import { useTheme } from "./hooks/useTheme";
 import { logout } from "./services/auth.service";
 import type { AuthUser } from "./types/auth";
@@ -128,6 +130,18 @@ const ROUTES: AppRoute[] = [
       />
     ),
   },
+  { path: "/takam", render: (go) => <TakamCatalogScreen onEdit={(id) => go(`/takam/${id}/edit`)} /> },
+  {
+    path: "/takam/:roleId/edit",
+    render: (go, { roleId = "" }) => (
+      <TakamRoleEditorScreen
+        key={roleId}
+        roleId={roleId}
+        onSaved={() => go("/takam")}
+        onCancel={() => go("/takam")}
+      />
+    ),
+  },
   { path: "/companies", render: (go) => <CompaniesScreen onBack={() => go("/positions")} /> },
   {
     path: "*",
@@ -155,6 +169,7 @@ function Routed({ render }: { render: AppRoute["render"] }) {
 const NAV_LINKS = [
   { to: "/positions", label: "משרות" },
   { to: "/categories", label: "סוגי משרה" },
+  { to: "/takam", label: "קטלוג תכ״ם" },
   { to: "/companies", label: "חברות" },
 ];
 

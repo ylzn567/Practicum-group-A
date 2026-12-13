@@ -3,7 +3,7 @@
  *
  * הרצה:  npm run seed -- --reset
  * הדגל --reset נדרש במפורש, כי הסקריפט מוחק את האוספים לפני שהוא כותב.
- * האוספים של קבוצות ב׳ ו-ג׳ לא נוגעים בהם.
+ * האוספים של קבוצות ב׳ ו-ג׳ לא נוגעים בהם, וגם לא בקטלוג התכ"ם (הוא רק מסונכרן מהקובץ).
  */
 
 import dotenv from "dotenv";
@@ -14,14 +14,25 @@ import { PositionModel } from "../models/position.model";
 import { StageModel } from "../models/stage.model";
 import { CriterionModel } from "../models/criterion.model";
 import { CompanyModel } from "../models/company.model";
+import { THRESHOLD_STAGE_NAME } from "../constants";
+import { assertManagerRequestComplete } from "../services/managerRequest";
 import { copyTemplateToPosition } from "../services/position.service";
-import { JobCategory, Position, Company } from "../types";
+import { describeSyncResult, syncTakamCatalog } from "../services/takamCatalog.service";
+import {
+  applyTakamThresholds,
+  assertRateWithinTakam,
+  buildTakamSnapshot,
+  buildTakamThresholdCriteria,
+  getActiveTakamRole,
+} from "../services/takamPosition.service";
+import { JobCategory, Position, PositionLevel, Company } from "../types";
 
 dotenv.config();
 
 // ===== קטגוריות משרה (תבניות) =====
 // משקלי השלבים מסתכמים ל-100, וכך גם הקריטריונים בתוך כל שלב מנוקד.
-// שלב "תנאי סף" הוא שער BOOLEAN בלבד — ולכן משקלו 0.
+// שלב "תנאי סף" הוא שער BOOLEAN בלבד, ולכן משקלו 0. בתבנית הוא ריק: לפי סעיף 5.6.5
+// תנאי הסף באים רק מהתכ"ם (applyTakamThresholds), ודרישות המנהל נכנסות כתנאי איכות.
 
 const jobCategories: JobCategory[] = [
   {
@@ -29,27 +40,12 @@ const jobCategories: JobCategory[] = [
     description: "תפקידי תשתית, אוטומציה וענן",
     stageTemplates: [
       {
-        name: "בדיקת תנאי סף",
+        name: THRESHOLD_STAGE_NAME,
         order: 1,
         weightPercent: 0,
         quota: 25,
-        criteria: [
-          {
-            name: "תואר ראשון רלוונטי",
-            type: "BOOLEAN",
-            descriptionGuide: "הנדסת תוכנה, מדעי המחשב או תחום משיק",
-          },
-          {
-            name: "אזרחות ישראלית",
-            type: "BOOLEAN",
-            descriptionGuide: "תנאי סף מחייב לפי נוהל המשרד",
-          },
-          {
-            name: "סיווג ביטחוני בתוקף",
-            type: "BOOLEAN",
-            descriptionGuide: "או נכונות לעבור תהליך סיווג",
-          },
-        ],
+        // תנאי הסף (השכלה וניסיון) נכנסים כאן מקטלוג התכ"ם לפי התפקיד והרמה של המשרה
+        criteria: [],
       },
       {
         name: "ראיון טלפוני",
@@ -146,22 +142,11 @@ const jobCategories: JobCategory[] = [
     description: "ניהול פרויקטים, בקרה ותכנון",
     stageTemplates: [
       {
-        name: "בדיקת תנאי סף",
+        name: THRESHOLD_STAGE_NAME,
         order: 1,
         weightPercent: 0,
         quota: 20,
-        criteria: [
-          {
-            name: "תואר ראשון",
-            type: "BOOLEAN",
-            descriptionGuide: "כל תחום, ממוסד מוכר",
-          },
-          {
-            name: "ניסיון מוכח בניהול פרויקטים",
-            type: "BOOLEAN",
-            descriptionGuide: "לפחות שנתיים, מגובה בקורות חיים",
-          },
-        ],
+        criteria: [],
       },
       {
         name: "ראיון מקצועי",
@@ -245,31 +230,57 @@ const companies: Company[] = [
 
 // ===== משרות =====
 // categoryName מתורגם ל-categoryId אחרי שהקטגוריות נוצרות.
+// takamRoleCode + level בונים את העותק מהקטלוג (takamRole), את האשכול ואת תנאי הסף.
+// התעריף לא עובר את התעריף המירבי בתכ"ם לתפקיד ולרמה (נבדק ביצירה).
 
-type PositionSeed = Omit<Position, "categoryId" | "createdBy"> & {
+type PositionSeed = Omit<
+  Position,
+  "categoryId" | "createdBy" | "takamRole" | "clusterCode" | "roleCode" | "level"
+> & {
   categoryName: string;
+  takamRoleCode: string;
+  level: PositionLevel;
 };
 
 const positions: PositionSeed[] = [
   {
     title: "מהנדס/ת DevOps בכיר/ה",
     categoryName: "DevOps",
-    clusterCode: "TECH-01",
-    roleCode: "DEVOPS-SR",
-    level: "LEVEL_D",
+    takamRoleCode: "2.9",
+    level: "LEVEL_C",
     description:
       "אחריות על תשתיות הענן של המשרד, בניית תהליכי CI/CD והובלה מקצועית של צוות התשתיות.",
     monthlyHours: 180,
-    maxHourlyRate: 320,
+    maxHourlyRate: 280,
     durationMonths: 24,
     status: "IN_REVIEW",
     submissionDeadline: new Date("2026-10-01"),
+    costWeightPercent: 20,
+    minQualityScore: 60,
+    managerRequest: {
+      managerName: "אורית לוי",
+      managerTitle: "ראש תחום תשתיות",
+      requestingUnit: "אגף מערכות מידע",
+      requestDate: new Date("2026-08-10"),
+      needJustification:
+        "מעבר מערכות הליבה של המשרד לענן הממשלתי (נימבוס) מחייב מוביל DevOps שיבנה את סביבות ההרצה ותהליכי הפריסה.",
+      specificTasks:
+        "הקמת סביבות Kubernetes, בניית pipelines ל-CI/CD, ניטור וטיפול בתקלות בשעות השירות.",
+      numberOfProviders: 1,
+      workLocation: "MINISTRY_SITE",
+      desiredStartDate: new Date("2026-11-01"),
+      technologicalEnvironment: "Kubernetes, Docker, GitHub Actions, Terraform, AWS",
+      securityRequirements: "סיווג ביטחוני בתוקף, או נכונות לעבור תהליך סיווג",
+      qualityRequirements: [
+        "ניסיון בהקמת אשכולות Kubernetes בסביבת ייצור",
+        "ניסיון בעבודה מול ענן ציבורי במגזר הממשלתי",
+      ],
+    },
   },
   {
     title: "מהנדס/ת DevOps ג׳וניור",
     categoryName: "DevOps",
-    clusterCode: "TECH-01",
-    roleCode: "DEVOPS-JR",
+    takamRoleCode: "2.9",
     level: "LEVEL_A",
     description:
       "ליווי צוות התשתיות במשימות אוטומציה, ניטור וטיפול בתקלות שוטפות.",
@@ -278,26 +289,58 @@ const positions: PositionSeed[] = [
     durationMonths: 12,
     status: "DRAFT",
     submissionDeadline: new Date("2026-11-01"),
+    costWeightPercent: 30,
+    minQualityScore: 60,
+    managerRequest: {
+      managerName: "אורית לוי",
+      managerTitle: "ראש תחום תשתיות",
+      requestingUnit: "אגף מערכות מידע",
+      requestDate: new Date("2026-09-15"),
+      needJustification:
+        "עומס במשימות התפעול השוטפות של צוות התשתיות, שמעכב את פרויקט המעבר לענן.",
+      specificTasks: "כתיבת סקריפטים לאוטומציה, תחזוקת לוחות ניטור, טיפול בקריאות שירות.",
+      numberOfProviders: 2,
+      workLocation: "HYBRID",
+      desiredStartDate: new Date("2026-12-01"),
+      technologicalEnvironment: "Linux, Bash, Python, Prometheus, Grafana",
+      qualityRequirements: ["היכרות עם Python לכתיבת סקריפטים"],
+    },
   },
   {
     title: "ראש/ת תחום PMO",
     categoryName: "PMO",
-    clusterCode: "MGMT-04",
-    roleCode: "PMO-HEAD",
+    takamRoleCode: "1.6",
     level: "LEVEL_D",
     description:
       "ניהול מטה הפרויקטים של המשרד, בקרת לוחות זמנים ותקציב מול כלל היחידות.",
     monthlyHours: 182,
-    maxHourlyRate: 295,
+    maxHourlyRate: 232,
     durationMonths: 36,
     status: "PUBLISHED",
     submissionDeadline: new Date("2026-11-15"),
+    costWeightPercent: 20,
+    minQualityScore: 60,
+    managerRequest: {
+      managerName: "יוסי כהן",
+      managerTitle: "סמנכ\"ל מערכות מידע",
+      requestingUnit: "אגף מערכות מידע",
+      requestDate: new Date("2026-09-01"),
+      needJustification:
+        "המשרד מנהל במקביל יותר מעשרים פרויקטים טכנולוגיים, ואין גורם אחד שמרכז את הבקרה על לוחות הזמנים והתקציב.",
+      specificTasks:
+        "הקמת מטה PMO, הגדרת מתודולוגיה אחידה לבקרת פרויקטים, דיווח חודשי להנהלת המשרד.",
+      numberOfProviders: 1,
+      workLocation: "MINISTRY_SITE",
+      desiredStartDate: new Date("2027-01-01"),
+      technologicalEnvironment: "MS Project, Jira, Power BI",
+      availabilityRequirements: "השתתפות בישיבות הנהלה גם מחוץ לשעות השירות, עד פעמיים בחודש",
+      qualityRequirements: ["ניסיון בניהול PMO בגוף ממשלתי או ציבורי"],
+    },
   },
   {
     title: "מנהל/ת פרויקטי תשתית",
     categoryName: "PMO",
-    clusterCode: "MGMT-04",
-    roleCode: "PMO-INFRA",
+    takamRoleCode: "2.1",
     level: "LEVEL_C",
     description:
       "ניהול פרויקטי תשתית מקצה לקצה, כולל ממשק מול ספקים וקבלני משנה.",
@@ -306,19 +349,46 @@ const positions: PositionSeed[] = [
     durationMonths: 18,
     status: "PENDING_COMMITTEE_APPROVAL",
     submissionDeadline: new Date("2026-10-22"),
+    costWeightPercent: 25,
+    minQualityScore: 60,
+    managerRequest: {
+      managerName: "מיכל אברהם",
+      managerTitle: "מנהלת תחום תקשורת ותשתיות",
+      requestingUnit: "אגף מערכות מידע",
+      requestDate: new Date("2026-08-25"),
+      needJustification:
+        "החלפת תשתית התקשורת בכל סניפי המשרד דורשת מנהל פרויקט ייעודי מול הספקים וקבלני המשנה.",
+      specificTasks: "תכנון הפרויקט, ניהול ספקים, מעקב אחר התקנות בסניפים ודיווח להנהלת האגף.",
+      numberOfProviders: 1,
+      workLocation: "MINISTRY_SITE",
+      desiredStartDate: new Date("2026-12-15"),
+      mobilityRequirements: "נסיעות לסניפי המשרד ברחבי הארץ, כפעם בשבוע",
+      qualityRequirements: ["ניסיון בניהול פרויקטי תקשורת בפריסה ארצית"],
+    },
   },
   {
     title: "רכז/ת PMO",
     categoryName: "PMO",
-    clusterCode: "MGMT-04",
-    roleCode: "PMO-COORD",
-    level: "LEVEL_C",
+    takamRoleCode: "1.6",
+    level: "LEVEL_B",
     description: "ריכוז נתוני פרויקטים, הפקת דוחות תקופתיים ותחזוקת לוחות הבקרה.",
     monthlyHours: 150,
-    maxHourlyRate: 205,
+    maxHourlyRate: 151,
     durationMonths: 12,
     status: "CLOSED",
     submissionDeadline: new Date("2026-08-20"),
+    costWeightPercent: 30,
+    minQualityScore: 60,
+    managerRequest: {
+      managerName: "יוסי כהן",
+      managerTitle: "סמנכ\"ל מערכות מידע",
+      requestingUnit: "אגף מערכות מידע",
+      requestDate: new Date("2026-06-20"),
+      needJustification: "ריכוז הדיווחים מהפרויקטים נעשה היום ידנית ובאיחור, ונדרש רכז קבוע.",
+      numberOfProviders: 1,
+      workLocation: "MINISTRY_SITE",
+      technologicalEnvironment: "Excel, Power BI, Jira",
+    },
   },
 ];
 
@@ -333,6 +403,7 @@ async function seed(): Promise<void> {
 
   await connectDB();
 
+  // קטלוג התכ"ם לא נמחק: הוא לא נתוני דמו, ועריכות ידניות בו צריכות לשרוד
   await Promise.all([
     CriterionModel.deleteMany({}),
     StageModel.deleteMany({}),
@@ -341,6 +412,9 @@ async function seed(): Promise<void> {
     CompanyModel.deleteMany({}),
   ]);
   console.log("האוספים של קבוצה א׳ נוקו");
+
+  // המשרות נבנות מהקטלוג, ולכן הוא חייב להיות במסד לפניהן (גם במסד חדש שהשרת עוד לא עלה עליו)
+  console.log(describeSyncResult(await syncTakamCatalog()));
 
   const createdCategories = await JobCategoryModel.insertMany(jobCategories);
   const categoryIdByName = new Map(
@@ -354,18 +428,28 @@ async function seed(): Promise<void> {
   let stagesTotal = 0;
   let criteriaTotal = 0;
 
-  for (const { categoryName, ...positionData } of positions) {
+  for (const { categoryName, takamRoleCode, ...positionData } of positions) {
     const category = jobCategories.find((c) => c.name === categoryName);
     if (!category) throw new Error(`סוג משרה לא נמצא: ${categoryName}`);
+
+    const role = await getActiveTakamRole(takamRoleCode);
+    const takamRole = buildTakamSnapshot(role, positionData.level);
+    assertRateWithinTakam(positionData.maxHourlyRate, takamRole, positionData.managerRequest?.workLocation);
+    assertManagerRequestComplete(positionData.managerRequest, takamRole);
 
     const position = await PositionModel.create({
       ...positionData,
       categoryId: categoryIdByName.get(categoryName),
+      clusterCode: String(role.clusterNumber),
+      roleCode: role.code,
+      takamRole,
     });
 
     const copied = await copyTemplateToPosition(position._id, category);
+    // שלב תנאי הסף בתבנית ריק, וכאן הוא מתמלא בהשכלה ובניסיון של התפקיד
+    await applyTakamThresholds(position._id, takamRole);
     stagesTotal += copied.stagesCreated;
-    criteriaTotal += copied.criteriaCreated;
+    criteriaTotal += copied.criteriaCreated + buildTakamThresholdCriteria(takamRole).length;
   }
 
   console.log(`נוצרו ${positions.length} משרות`);

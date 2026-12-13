@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Badge, Table } from "../../design-system/components";
 import type { CriterionTemplate } from "../../types/jobCategory";
 import { CRITERION_TYPE_LABELS, SCORING_METHOD_LABELS } from "../../types/stage";
+import { CriterionOptions, TakamBadge, thresholdOptions } from "./CriterionMeta";
 
 /** טבלת קריטריונים של שלב. עמודת הפעולות מופיעה רק אם נשלח actions (בתצוגה מקדימה אין) */
 export function CriteriaTable<C extends CriterionTemplate>({
@@ -26,7 +27,13 @@ export function CriteriaTable<C extends CriterionTemplate>({
       <tbody>
         {criteria.map((criterion, index) => (
           <tr key={`${index}-${criterion.name}`}>
-            <td>{criterion.name}</td>
+            <td>
+              <span className="criterion-name">
+                {criterion.name}
+                {criterion.source === "TAKAM" && <TakamBadge />}
+              </span>
+              <CriterionOptions options={thresholdOptions(criterion)} compact />
+            </td>
             <td>
               <Badge tone={criterion.type === "BOOLEAN" ? "pending" : "published"}>
                 {CRITERION_TYPE_LABELS[criterion.type]}

@@ -4,6 +4,7 @@ import cors from "cors";
 import { connectDB } from "./config/db";
 import apiRoutes from "./routes";
 import { errorHandler } from "./middleware/errorHandler";
+import { describeSyncResult, syncTakamCatalog } from "./services/takamCatalog.service";
 
 dotenv.config();
 
@@ -13,7 +14,12 @@ app.use(express.json());
 
 const PORT = process.env.PORT || 5000;
 
-connectDB();
+// הסנכרון רץ אחרי החיבור ולא חוסם את עליית השרת. כשל בו נרשם בלוג בלבד,
+// והמשרות ממשיכות לעבוד מול הקטלוג שכבר במסד
+connectDB()
+  .then(() => syncTakamCatalog())
+  .then((result) => console.log(describeSyncResult(result)))
+  .catch((error) => console.error("סנכרון קטלוג התכ\"ם נכשל:", error));
 
 app.get("/", (_req, res) => {
   res.send("Recruitment Backend API is running");

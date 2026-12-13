@@ -1,13 +1,149 @@
+/* הטופס בנוי מכמה כרטיסים לפי סדר העבודה: דרישת המנהל, התפקיד, פרטי המשרה, שקלול */
+.position-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.position-form > .form-notice,
+.position-form > .form-alert {
+  margin: 0;
+}
+
+.position-form__section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
 .position-form__grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 16px;
 }
 
+.position-form__grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* בלי זה שדה תאריך או רשימה ארוכה מרחיבים את העמודה מעבר למסך צר */
+.position-form .rf-input,
+.position-form .rf-select,
+.position-form .rf-textarea {
+  width: 100%;
+  min-width: 0;
+}
+
 @media (max-width: 720px) {
-  .position-form__grid {
+  .position-form__grid,
+  .position-form__grid--3 {
     grid-template-columns: 1fr;
   }
+}
+
+/* אזהרה (לא שגיאה): נראה כמו תנאי סף בדרישות האיכות */
+.position-form__warning {
+  font-family: var(--rf-font-body);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--rf-ink);
+  background: color-mix(in srgb, var(--rf-status-pending) 14%, transparent);
+  border-inline-start: 3px solid var(--rf-status-pending);
+  border-radius: 4px;
+  padding: 8px 12px;
+  margin: -6px 0 16px;
+}
+
+.position-form__muted {
+  font-family: var(--rf-font-display);
+  font-size: 13px;
+  color: var(--rf-ink-faint);
+  margin: 0;
+}
+
+.position-form__stored {
+  margin-bottom: 16px;
+}
+
+/* קודי האשכול והתפקיד, נגזרים מהתפקיד שנבחר */
+.position-form__derived {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.position-form__derived dt {
+  font-family: var(--rf-font-display);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--rf-ink-faint);
+  margin-bottom: 3px;
+}
+
+.position-form__derived dd {
+  font-family: var(--rf-font-mono);
+  font-size: 14px;
+  color: var(--rf-ink);
+  margin: 0;
+}
+
+/* ===== חלוקת המשקל בין איכות לעלות ===== */
+
+.weight-split {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.weight-split__bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--rf-line);
+}
+
+.weight-split__quality {
+  background: var(--rf-primary);
+  transition: width 0.2s ease;
+}
+
+.weight-split__cost {
+  background: var(--rf-accent);
+  transition: width 0.2s ease;
+}
+
+.weight-split__legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-family: var(--rf-font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rf-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.weight-split__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.weight-split__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.weight-split__swatch--quality {
+  background: var(--rf-primary);
+}
+
+.weight-split__swatch--cost {
+  background: var(--rf-accent);
 }
 
 .position-form__stages {

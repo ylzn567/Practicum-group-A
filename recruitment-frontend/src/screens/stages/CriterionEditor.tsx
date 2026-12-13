@@ -30,6 +30,8 @@ export function CriterionEditor({ stageId, criterion, onSaved, onCancel }: Crite
     if (!form.validate(validateCriterionForm)) return;
 
     const payload = { ...criterionToPayload(form.values), stageId };
+    // העדכון בשרת ממזג, ושדה שלא נשלח נשאר כמו שהיה. לכן מחיקת כל החלופות נשלחת כרשימה ריקה
+    if (criterion?.options?.length && !payload.options) payload.options = [];
     const saved = await action.run(() =>
       criterion ? criteriaApi.update(criterion._id, payload) : criteriaApi.create(payload)
     );
