@@ -3,6 +3,10 @@
  *
  * הרצה:  npm run seed -- --reset
  * הדגל --reset נדרש במפורש, כי הסקריפט מוחק את האוספים לפני שהוא כותב.
+ *
+ * עם --snapshot נטענים הנתונים המשותפים של הצוות (data/seedSnapshot.json) במקום נתוני הדמו:
+ *   npx ts-node --transpile-only src/scripts/seed.ts --reset --snapshot
+ *
  * האוספים של קבוצות ב׳ ו-ג׳ לא נוגעים בהם, וגם לא בקטלוג התכ"ם (הוא רק מסונכרן מהקובץ).
  */
 
@@ -15,6 +19,7 @@ import { StageModel } from "../models/stage.model";
 import { CriterionModel } from "../models/criterion.model";
 import { CompanyModel } from "../models/company.model";
 import { THRESHOLD_STAGE_NAME } from "../constants";
+import snapshot from "../data/seedSnapshot.json";
 import { assertManagerRequestComplete } from "../services/managerRequest";
 import { copyTemplateToPosition } from "../services/position.service";
 import { describeSyncResult, syncTakamCatalog } from "../services/takamCatalog.service";
@@ -392,6 +397,22 @@ const positions: PositionSeed[] = [
   },
 ];
 
+/** טוען את ה-snapshot כמו שהוא, כולל מזהים ותאריכים. ישירות לאוסף, כדי ש-mongoose לא ישנה אותם */
+async function insertSnapshot(): Promise<void> {
+  const data = mongoose.mongo.BSON.EJSON.deserialize(snapshot);
+  const targets = [
+    { label: "סוגי משרה", collection: JobCategoryModel.collection, docs: data.jobcategories },
+    { label: "חברות", collection: CompanyModel.collection, docs: data.companies },
+    { label: "משרות", collection: PositionModel.collection, docs: data.positions },
+    { label: "שלבים", collection: StageModel.collection, docs: data.stages },
+    { label: "קריטריונים", collection: CriterionModel.collection, docs: data.criterions },
+  ];
+  for (const { label, collection, docs } of targets) {
+    await collection.insertMany(docs);
+    console.log(`נטענו ${docs.length} ${label}`);
+  }
+}
+
 async function seed(): Promise<void> {
   if (!process.argv.includes("--reset")) {
     console.error(
@@ -415,6 +436,13 @@ async function seed(): Promise<void> {
 
   // המשרות נבנות מהקטלוג, ולכן הוא חייב להיות במסד לפניהן (גם במסד חדש שהשרת עוד לא עלה עליו)
   console.log(describeSyncResult(await syncTakamCatalog()));
+
+  if (process.argv.includes("--snapshot")) {
+    await insertSnapshot();
+    await mongoose.disconnect();
+    console.log("הסתיים בהצלחה");
+    return;
+  }
 
   const createdCategories = await JobCategoryModel.insertMany(jobCategories);
   const categoryIdByName = new Map(
