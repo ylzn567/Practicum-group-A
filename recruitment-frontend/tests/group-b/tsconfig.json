@@ -1,0 +1,8 @@
+{
+  // לבדיקות של קבוצה ב׳ (npm run test:group-b): אותן הגדרות כמו ב-src, כולל JSX והכינויים
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["../../src", "."]
+}

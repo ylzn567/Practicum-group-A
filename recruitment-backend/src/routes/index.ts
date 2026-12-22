@@ -42,6 +42,7 @@ router.use("/companies", createGenericRouter(companyRepository));
 // קטלוג התפקידים של הודעת התכ"ם: מקור תנאי הסף והתעריפים של כל משרה
 router.use("/takam-roles", takamRouter);
 
-// קבוצות ב׳/ג׳ יוסיפו כאן את הראוטים שלהן באותה צורה
+// קבוצה ב׳ (מועמדים, הגשות, הערכות, מפ"ל) מחוברת ב-src/index.ts דרך group-b/router.ts
+// קבוצה ג׳ תוסיף כאן את הראוטים שלה באותה צורה
 
 export default router;

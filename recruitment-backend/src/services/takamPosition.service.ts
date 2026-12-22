@@ -196,7 +196,7 @@ export async function applyTakamThresholds(
   only?: string[]
 ): Promise<void> {
   const stageIds = await ensureMandatoryStages(positionId);
-  const allStageIds = (await StageModel.find({ positionId }, { _id: 1 })).map((stage) => stage._id);
+  const allStageIds: Types.ObjectId[] = (await StageModel.find({ positionId }, { _id: 1 })).map((stage) => stage._id as Types.ObjectId);
   const templates = buildTakamThresholdCriteria(snapshot).filter(
     (criterion) => !only || only.includes(criterion.name)
   );

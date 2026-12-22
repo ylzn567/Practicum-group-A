@@ -1,7 +1,7 @@
 # מריץ את כל המערכת: מסד נתונים, שרת וממשק.
 #
 #   docker compose up --build                       הפעלה (האתר: http://localhost:8080, הפורטים מוגדרים ב-docker-compose.override.yml)
-#   docker compose --profile tools run --rm seed    מילוי נתוני דמו (מוחק את האוספים של קבוצה א׳!)
+#   docker compose --profile tools run --rm seed    מילוי נתוני דמו (מוחק את האוספים של קבוצות א׳ ו-ב׳!)
 #   docker compose --profile tools run --rm seed npx ts-node --transpile-only src/scripts/syncTakam.ts --force
 #                                                   טעינה מחדש של קטלוג התכ"ם מהקובץ (השרת מסנכרן לבד בכל עלייה; --force דורס גם עריכות ידניות)
 #   docker compose down                             עצירה (הנתונים נשמרים)
@@ -36,6 +36,11 @@ services:
     environment:
       - PORT=5000
       - *mongo-uri
+      # קורות חיים ותמונות מועמדים (קבוצה ב׳) נשמרים ב-volume, עד שקבוצה ג׳ תספק אחסון מאובטח
+      - GROUP_B_FILE_UPLOADS=true
+      - UPLOADS_DIR=/app/uploads
+    volumes:
+      - uploads:/app/uploads
     expose:
       - "5000"
     depends_on:
@@ -72,3 +77,4 @@ services:
 
 volumes:
   mongo-data:
+  uploads:

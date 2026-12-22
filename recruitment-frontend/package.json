@@ -7,17 +7,21 @@
     "dev": "vite",
     "start": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:group-b": "tsx --tsconfig tests/group-b/tsconfig.json --test tests/group-b/candidates.test.tsx tests/group-b/applications.test.tsx tests/group-b/evaluations-summary.test.tsx tests/group-b/resume-upload.test.ts tests/group-b/import-workbook.test.ts tests/group-b/tender-export.test.tsx"
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.18.4"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vite": "^6.0.0"
   }
