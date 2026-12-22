@@ -6,11 +6,14 @@ import apiRoutes from "./routes";
 import { errorHandler } from "./middleware/errorHandler";
 import { describeSyncResult, syncTakamCatalog } from "./services/takamCatalog.service";
 import { migrateMandatoryStages } from "./services/mandatoryStagesMigration";
+import { createGroupBRouter } from "./group-b/router";
 
 dotenv.config();
 
 const app = express();
 app.use(cors());
+// קבוצה ב׳ (מועמדים, הגשות, הערכות, מפ"ל) לפני express.json: ייבוא הגשות מקבל גוף גדול יותר מברירת המחדל
+app.use(createGroupBRouter());
 app.use(express.json());
 
 const PORT = process.env.PORT || 5000;

@@ -42,6 +42,9 @@ type PositionDetailScreenProps = {
   positionId: string;
   onEdit: () => void;
   onOpenStages: () => void;
+  /** מסכי קבוצה ב׳: המועמדים שהוגשו למשרה, וטבלת ההערכות שלהם */
+  onOpenCandidates: () => void;
+  onOpenTenderSummary: () => void;
   onBack: () => void;
 };
 
@@ -128,6 +131,8 @@ export function PositionDetailScreen({
   positionId,
   onEdit,
   onOpenStages,
+  onOpenCandidates,
+  onOpenTenderSummary,
   onBack,
 }: PositionDetailScreenProps) {
   const load = useLoad(async () => {
@@ -202,6 +207,10 @@ export function PositionDetailScreen({
               </div>
               <div className="page__actions">
                 <Button onClick={onOpenStages}>שלבים וקריטריונים</Button>
+                <Button onClick={onOpenCandidates}>מועמדים</Button>
+                <Button variant="secondary" onClick={onOpenTenderSummary}>
+                  הערכות המועמדים
+                </Button>
                 <Button
                   variant="secondary"
                   onClick={handleExport}

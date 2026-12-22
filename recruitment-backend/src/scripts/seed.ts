@@ -18,6 +18,7 @@ import { PositionModel } from "../models/position.model";
 import { StageModel } from "../models/stage.model";
 import { CriterionModel } from "../models/criterion.model";
 import { CompanyModel } from "../models/company.model";
+import { clearGroupB, seedGroupB } from "../group-b/seed";
 import { THRESHOLD_STAGE_NAME } from "../constants";
 import snapshot from "../data/seedSnapshot.json";
 import { assertManagerRequestComplete } from "../services/managerRequest";
@@ -413,10 +414,16 @@ async function insertSnapshot(): Promise<void> {
   }
 }
 
+/** נתוני הדמו של קבוצה ב׳, אחרי שהמשרות והשלבים קיימים */
+async function logGroupBSeed(): Promise<void> {
+  const created = await seedGroupB();
+  console.log(`נוצרו ${created.candidates} מועמדים, ${created.applications} הגשות ו-${created.evaluations} הערכות`);
+}
+
 async function seed(): Promise<void> {
   if (!process.argv.includes("--reset")) {
     console.error(
-      "הסקריפט מוחק את האוספים של קבוצה א׳ לפני הכתיבה.\n" +
+      "הסקריפט מוחק את האוספים של קבוצות א׳ ו-ב׳ לפני הכתיבה.\n" +
         "להרצה מכוונת:  npm run seed -- --reset"
     );
     process.exit(1);
@@ -431,14 +438,17 @@ async function seed(): Promise<void> {
     PositionModel.deleteMany({}),
     JobCategoryModel.deleteMany({}),
     CompanyModel.deleteMany({}),
+    // מועמדים, הגשות והערכות של קבוצה ב׳: בלי זה נשארות הגשות שמפנות למשרות שנמחקו
+    clearGroupB(),
   ]);
-  console.log("האוספים של קבוצה א׳ נוקו");
+  console.log("האוספים של קבוצות א׳ ו-ב׳ נוקו");
 
   // המשרות נבנות מהקטלוג, ולכן הוא חייב להיות במסד לפניהן (גם במסד חדש שהשרת עוד לא עלה עליו)
   console.log(describeSyncResult(await syncTakamCatalog()));
 
   if (process.argv.includes("--snapshot")) {
     await insertSnapshot();
+    await logGroupBSeed();
     await mongoose.disconnect();
     console.log("הסתיים בהצלחה");
     return;
@@ -482,6 +492,7 @@ async function seed(): Promise<void> {
 
   console.log(`נוצרו ${positions.length} משרות`);
   console.log(`נוצרו ${stagesTotal} שלבים ו-${criteriaTotal} קריטריונים`);
+  await logGroupBSeed();
 
   await mongoose.disconnect();
   console.log("הסתיים בהצלחה");

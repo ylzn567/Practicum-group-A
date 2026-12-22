@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
-    "target": "ES2020",
-    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
@@ -12,7 +12,17 @@
     "isolatedModules": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+
+    // הקוד של קבוצה ב׳ (src/group-b). אותם כינויים מוגדרים גם ב-vite.config.ts
+    "paths": {
+      "@group-b/*": ["./src/group-b/*"],
+      "@ds/*": ["./src/design-system/*"],
+      "@process": ["./src/group-b/shared-rules/process.ts"],
+      "@scoring": ["./src/group-b/shared-rules/scoring.ts"],
+      "@resume-policy": ["./src/group-b/shared-rules/resume-file.ts"],
+      "@validation": ["./src/group-b/shared-rules/field-rules.ts"]
+    }
   },
   "include": ["src"]
 }

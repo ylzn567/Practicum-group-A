@@ -23,6 +23,7 @@ import { StagesBuilderScreen } from "./screens/stages/StagesBuilderScreen";
 import { TakamCatalogScreen } from "./screens/takam/TakamCatalogScreen";
 import { TakamRoleEditorScreen } from "./screens/takam/TakamRoleEditorScreen";
 import { useTheme } from "./hooks/useTheme";
+import { GROUP_B_ROUTES, GroupBProviders } from "./group-b/GroupB";
 import { logout } from "./services/auth.service";
 import type { AuthUser } from "./types/auth";
 
@@ -85,6 +86,8 @@ const ROUTES: AppRoute[] = [
         positionId={positionId}
         onEdit={() => go(`/positions/${positionId}/edit`)}
         onOpenStages={() => go(`/positions/${positionId}/stages`)}
+        onOpenCandidates={() => go(`/positions/${positionId}/candidates`)}
+        onOpenTenderSummary={() => go(`/positions/${positionId}/tender-summary`)}
         onBack={() => go("/positions")}
       />
     ),
@@ -168,6 +171,7 @@ function Routed({ render }: { render: AppRoute["render"] }) {
 
 const NAV_LINKS = [
   { to: "/positions", label: "משרות" },
+  { to: "/candidates", label: "מועמדים" },
   { to: "/categories", label: "סוגי משרה" },
   { to: "/takam", label: "קטלוג תכ״ם" },
   { to: "/companies", label: "חברות" },
@@ -242,12 +246,18 @@ export default function App() {
         element={
           isAuthenticated ? (
             <AppShell user={user} onLogout={handleLogout}>
-              <Routes>
-                <Route path="/" element={<Navigate to="/positions" replace />} />
-                {ROUTES.map(({ path, render }) => (
-                  <Route key={path} path={path} element={<Routed render={render} />} />
-                ))}
-              </Routes>
+              <GroupBProviders user={user}>
+                <Routes>
+                  <Route path="/" element={<Navigate to="/positions" replace />} />
+                  {ROUTES.map(({ path, render }) => (
+                    <Route key={path} path={path} element={<Routed render={render} />} />
+                  ))}
+                  {/* קבוצה ב׳: מועמדים, הגשות, הערכות ומפ"ל (src/group-b) */}
+                  {GROUP_B_ROUTES.map(({ path, element }) => (
+                    <Route key={path} path={path} element={element} />
+                  ))}
+                </Routes>
+              </GroupBProviders>
             </AppShell>
           ) : (
             <Navigate to="/login" replace />

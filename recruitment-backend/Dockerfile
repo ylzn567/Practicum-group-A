@@ -18,6 +18,8 @@ RUN apk upgrade --no-cache \
     && npm ci --omit=dev && npm cache clean --force \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=build /app/dist ./dist
+# תיקיית ההעלאות של קבוצה ב׳ שייכת ל-node, כדי שה-volume שמחובר אליה יקבל את אותה בעלות
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
 EXPOSE 5000
 USER node
 CMD ["node", "dist/index.js"]

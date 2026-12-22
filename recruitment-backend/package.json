@@ -10,7 +10,8 @@
     "start": "node dist/index.js",
     "seed": "ts-node --transpile-only src/scripts/seed.ts",
     "sync:takam": "ts-node --transpile-only src/scripts/syncTakam.ts",
-    "migrate:statuses": "ts-node --transpile-only src/scripts/migratePositionStatuses.ts"
+    "migrate:statuses": "ts-node --transpile-only src/scripts/migratePositionStatuses.ts",
+    "test:group-b": "tsx --test tests/group-b/repository.test.ts tests/group-b/generic.controller.test.ts tests/group-b/routes.test.ts tests/group-b/app.test.ts tests/group-b/validation.test.ts tests/group-b/resume-upload.test.ts tests/group-b/workflow.test.ts tests/group-b/candidate-photo.test.ts tests/group-b/submissions-process.test.ts"
   },
   "description": "",
   "keywords": [],
@@ -28,6 +29,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^26.4.1",
     "ts-node-dev": "^2.0.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3"
   },
   "overrides": {
