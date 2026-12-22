@@ -6,7 +6,7 @@ import { positionRepository } from "../models/position.model";
 import { StageModel, stageRepository } from "../models/stage.model";
 import { Criterion, Position, PositionInput, PositionStatus, Stage } from "../types";
 import { describeMissing, managerRequestKey, missingManagerRequestFields } from "./managerRequest";
-import { maxAllowedRate, takamThresholdIssues } from "./takamPosition.service";
+import { mandatoryStageIssues, maxAllowedRate, takamThresholdIssues } from "./takamPosition.service";
 
 /**
  * כללי חיי התיחור: אילו מעברי סטטוס מותרים, ומה ננעל בכל שלב.
@@ -208,6 +208,13 @@ export async function assertTransitionReady(
     const issues = takamThresholdIssues(structure.criteria, role);
     if (issues.length > 0) {
       problems.push(`תנאי הסף מהתכ"ם לא תקינים (${issues.join(", ")}). אפשר לשחזר אותם ממסך המשרה`);
+    }
+  }
+  // שלבי החובה (תנאי סף, השכלה) נבדקים בכל משרה, גם בלי תפקיד
+  if (!next.takamThresholdsPending) {
+    const stageIssues = mandatoryStageIssues(structure.stages, structure.criteria);
+    if (stageIssues.length > 0) {
+      problems.push(`שלבי החובה לא תקינים (${stageIssues.join(", ")}). אפשר לשחזר אותם ממסך המשרה`);
     }
   }
   problems.push(...stageWeightIssues(structure));

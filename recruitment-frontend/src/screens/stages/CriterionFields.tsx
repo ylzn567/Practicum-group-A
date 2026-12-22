@@ -22,9 +22,12 @@ const METHOD_OPTIONS = toOptions({
 export function CriterionFields({
   form,
   autoFocus,
+  booleanOnly = false,
 }: {
   form: FormApi<CriterionFormValues>;
   autoFocus?: boolean;
+  /** בשלב ברירה (תנאי סף / השכלה) אפשר רק תנאי סף: הסוג נעול */
+  booleanOnly?: boolean;
 }) {
   const isScored = form.values.type === "SCORED";
   const isRatio = form.values.scoringMethod === "RATIO";
@@ -57,10 +60,12 @@ export function CriterionFields({
           name="type"
           label="סוג"
           options={TYPE_OPTIONS}
-          disabled={isTakam}
+          disabled={isTakam || booleanOnly}
           // סעיף 5.6.5: דרישה נוספת של המנהל היא תנאי איכות. תנאי סף מעבר לקטלוג דורש אישור
           hint={
-            !isScored && !isTakam
+            booleanOnly && !isTakam
+              ? "שלב ברירה: רק תנאי סף (עובר / לא עובר), בלי ניקוד"
+              : !isScored && !isTakam
               ? "תנאי סף שאינו מהקטלוג דורש אישור מינהל הרכש (סעיף 5.6.5). דרישה נוספת של המנהל מגדירים כקריטריון מנוקד."
               : undefined
           }

@@ -51,5 +51,7 @@ export const DEFAULT_NUMBER_OF_PROVIDERS = 1;
 
 /** שם השלב של תנאי הסף, ושמות הקריטריונים שנוצרים מהקטלוג (כמו בקבצי המפ"ל של המשרד) */
 export const THRESHOLD_STAGE_NAME = "בדיקת תנאי סף";
+/** שלב 2: שלב ברירה נפרד להשכלה (עובר / לא עובר, משקל 0) */
+export const EDUCATION_STAGE_NAME = "בדיקת השכלה";
 export const TAKAM_EDUCATION_CRITERION = "תנאי סף השכלה";
 export const TAKAM_EXPERIENCE_CRITERION = "תנאי סף ניסיון";

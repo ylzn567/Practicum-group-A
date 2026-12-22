@@ -158,12 +158,20 @@ export interface JobCategory {
   stageTemplates?: StageTemplate[];
 }
 
+/**
+ * שלבי החובה של משרה מהתכ"ם, שהשרת בונה בעצמו: 1. תנאי סף (ניסיון), 2. השכלה.
+ * שניהם שלבי ברירה (תנאי סף בלבד, משקל 0), ואי אפשר למחוק אותם או להזיז אותם מראש הרשימה.
+ */
+export type StageKind = "THRESHOLD" | "EDUCATION";
+
 export interface Stage {
   positionId: Types.ObjectId; // ref: Position
   name: string;
   order?: number;
   weightPercent?: number;
   quota?: number;
+  /** רק השרת מסמן (ensureMandatoryStages) */
+  kind?: StageKind;
 }
 
 export type CriterionType = "BOOLEAN" | "SCORED";
@@ -188,7 +196,7 @@ export type CriterionSource = "TAKAM";
 
 // תבנית שלב וקריטריון מוטמעים בקטגוריה: אותם שדות כמו הישות האמיתית, בלי ההפניה להורה
 export type CriterionTemplate = Omit<Criterion, "stageId">;
-export interface StageTemplate extends Omit<Stage, "positionId"> {
+export interface StageTemplate extends Omit<Stage, "positionId" | "kind"> {
   criteria?: CriterionTemplate[];
 }
 

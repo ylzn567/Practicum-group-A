@@ -23,6 +23,7 @@ import { MANAGER_REQUEST_LABELS, sanitizeManagerRequest } from "./managerRequest
 import { deletePositionCascade } from "./position.service";
 import {
   applyTakamThresholds,
+  ensureMandatoryStages,
   assertRateWithinTakam,
   buildTakamSnapshot,
   getActiveTakamRole,
@@ -1318,6 +1319,8 @@ export async function createPositionFromDraft(
       }
     }
     if (replaceThresholds && snapshot) await applyTakamThresholds(positionId, snapshot);
+    // כל משרה מתחילה בשלבי החובה: תנאי סף, ואז השכלה
+    else await ensureMandatoryStages(positionId);
   } catch (err) {
     // אין טרנזקציות ב-Mongo המקומי, ולכן מנקים ידנית כדי לא להשאיר משרה חצי-יצורה
     await deletePositionCascade(String(positionId));

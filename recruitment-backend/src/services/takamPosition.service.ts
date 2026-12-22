@@ -1,5 +1,6 @@
 import { Types } from "mongoose";
 import {
+  EDUCATION_STAGE_NAME,
   SUPPLIER_SITE_PREMIUM,
   TAKAM_EDUCATION_CRITERION,
   TAKAM_EXPERIENCE_CRITERION,
@@ -12,6 +13,7 @@ import { TakamRoleModel } from "../models/takamRole.model";
 import {
   CriterionTemplate,
   PositionLevel,
+  StageKind,
   TakamRole,
   TakamRoleData,
   TakamRoleSnapshot,
@@ -111,14 +113,80 @@ export function buildTakamThresholdCriteria(snapshot: TakamRoleSnapshot): Criter
   ];
 }
 
-const isThresholdStage = (stage: { name: string; weightPercent?: number }) =>
-  (stage.weightPercent ?? 0) === 0 && /תנאי\s*סף/.test(stage.name);
+// ===== שלבי החובה: 1. תנאי סף, 2. השכלה =====
+
+/** סדר שלבי החובה בראש המשרה, והשם שלהם כשהשרת יוצר אותם */
+export const MANDATORY_STAGES: { kind: StageKind; name: string }[] = [
+  { kind: "THRESHOLD", name: THRESHOLD_STAGE_NAME },
+  { kind: "EDUCATION", name: EDUCATION_STAGE_NAME },
+];
+
+/** לאיזה שלב חובה שייך תנאי סף של התכ"ם: ההשכלה לשלב משלה, כל השאר לשלב תנאי הסף */
+export const mandatoryKindOf = (criterionName: string): StageKind =>
+  criterionName === TAKAM_EDUCATION_CRITERION ? "EDUCATION" : "THRESHOLD";
+
+type StageLike = { name: string; weightPercent?: number; kind?: StageKind };
+
+// משרות מלפני שלבי החובה (או מיבוא מפ"ל) מזוהות לפי השם, ורק שלב במשקל 0
+const looksLike: Record<StageKind, (stage: StageLike) => boolean> = {
+  THRESHOLD: (stage) => (stage.weightPercent ?? 0) === 0 && /תנאי\s*סף/.test(stage.name),
+  EDUCATION: (stage) => (stage.weightPercent ?? 0) === 0 && /השכלה/.test(stage.name),
+};
 
 /**
- * מכניס את תנאי הסף של התפקיד לשלב תנאי הסף של המשרה, במקום תנאי סף קודמים מהקטלוג.
+ * מוודא שבראש המשרה יש את שני שלבי החובה, מסומנים, במשקל 0 ובסדר הנכון: תנאי סף ואז השכלה.
+ * שלב קיים שנראה כמו שלב חובה (משרה ישנה, יבוא מפ"ל) מסומן במקום ליצור כפול.
+ * תנאי הסף של ההשכלה מהתכ"ם (גם עותק ערוך באותו שם) עובר לשלב ההשכלה, והניסיון לשלב תנאי הסף.
+ * מחזיר את מזהי השלבים לפי סוג.
+ */
+export async function ensureMandatoryStages(
+  positionId: Types.ObjectId | string
+): Promise<Record<StageKind, Types.ObjectId>> {
+  const stages = await StageModel.find({ positionId }).sort({ order: 1, _id: 1 });
+  const ids = {} as Record<StageKind, Types.ObjectId>;
+  const taken = new Set<string>();
+
+  for (const { kind, name } of MANDATORY_STAGES) {
+    const found =
+      stages.find((stage) => stage.kind === kind) ??
+      stages.find((stage) => !stage.kind && !taken.has(String(stage._id)) && looksLike[kind](stage));
+    const stage = found ?? (await StageModel.create({ positionId, name, weightPercent: 0, kind }));
+    ids[kind] = stage._id;
+    taken.add(String(stage._id));
+  }
+
+  // שלבי החובה ראשונים, וכל השאר אחריהם בסדר שהיה להם
+  const rest = stages.filter((stage) => !taken.has(String(stage._id)));
+  await Promise.all([
+    ...MANDATORY_STAGES.map(({ kind }, index) =>
+      StageModel.updateOne({ _id: ids[kind] }, { $set: { kind, order: index + 1, weightPercent: 0 } })
+    ),
+    ...rest.map((stage, index) =>
+      StageModel.updateOne(
+        { _id: stage._id },
+        // שלב שסומן בעבר ונשאר כפול מאבד את הסימון, כדי שיהיה בדיוק אחד מכל סוג
+        { $set: { order: MANDATORY_STAGES.length + index + 1 }, $unset: { kind: 1 } }
+      )
+    ),
+  ]);
+
+  // כל תנאי סף של התכ"ם בשלב שלו
+  const allIds = stages.map((stage) => stage._id).concat(Object.values(ids));
+  for (const name of [TAKAM_EDUCATION_CRITERION, TAKAM_EXPERIENCE_CRITERION]) {
+    const target = ids[mandatoryKindOf(name)];
+    await CriterionModel.updateMany(
+      { stageId: { $in: allIds, $ne: target }, type: "BOOLEAN", name },
+      { $set: { stageId: target } }
+    );
+  }
+  return ids;
+}
+
+/**
+ * מכניס את תנאי הסף של התפקיד לשלבי החובה של המשרה, במקום תנאי סף קודמים מהקטלוג:
+ * הניסיון לשלב 1 (תנאי סף) וההשכלה לשלב 2 (השכלה). שלב חסר נוצר (ensureMandatoryStages).
  * גם עותק ערוך של תנאי סף מהקטלוג (אותו שם, בלי הסימון) מוחלף: לפי סעיף 5.6.5 את ההשכלה
  * והניסיון של התפקיד לא משנים, ושני קריטריונים באותו שם רק מבלבלים (גם בייבוא המפ"ל).
- * אין שלב כזה? נוצר שלב במשקל 0 בראש הרשימה, והשאר זזים מקום אחד.
  * תנאי סף נוספים שהוזנו ידנית לא נמחקים: הם יסומנו בבדיקת המוכנות כדורשים אישור.
  * only: רק תנאי הסף בשמות האלה (למשל רק זה שנמחק), כדי לא לגעת בעותק ערוך של האחר.
  */
@@ -127,37 +195,63 @@ export async function applyTakamThresholds(
   snapshot: TakamRoleSnapshot,
   only?: string[]
 ): Promise<void> {
-  const stages = await StageModel.find({ positionId }).sort({ order: 1 });
+  const stageIds = await ensureMandatoryStages(positionId);
+  const allStageIds = (await StageModel.find({ positionId }, { _id: 1 })).map((stage) => stage._id);
   const templates = buildTakamThresholdCriteria(snapshot).filter(
     (criterion) => !only || only.includes(criterion.name)
   );
   const takamNames = templates.map((criterion) => criterion.name);
-  const stageIds = stages.map((stage) => stage._id);
   // תנאי סף בשמות של התכ"ם, מסומנים או עותקים ערוכים
-  await CriterionModel.deleteMany({ stageId: { $in: stageIds }, type: "BOOLEAN", name: { $in: takamNames } });
+  await CriterionModel.deleteMany({ stageId: { $in: allStageIds }, type: "BOOLEAN", name: { $in: takamNames } });
   // בלי only גם כל מה שמסומן מהקטלוג, כולל של תפקיד קודם בשמות אחרים (אם ישתנו)
-  if (!only) await CriterionModel.deleteMany({ stageId: { $in: stageIds }, source: "TAKAM" });
+  if (!only) await CriterionModel.deleteMany({ stageId: { $in: allStageIds }, source: "TAKAM" });
 
-  let stage = stages.find(isThresholdStage);
-  if (!stage) {
-    await StageModel.updateMany({ positionId }, { $inc: { order: 1 } });
-    stage = await StageModel.create({ positionId, name: THRESHOLD_STAGE_NAME, order: 1, weightPercent: 0 });
+  // בכל שלב חובה תנאי הסף של התכ"ם קודמים לשאר, כמו בעמודות המפ"ל
+  for (const { kind } of MANDATORY_STAGES) {
+    const stageId = stageIds[kind];
+    const ours = templates.filter((criterion) => mandatoryKindOf(criterion.name) === kind);
+    if (ours.length === 0) continue;
+    const existing = await CriterionModel.find({ stageId }).sort({ _id: 1 });
+    await CriterionModel.deleteMany({ stageId });
+    await CriterionModel.insertMany([
+      ...ours.map((criterion) => ({ ...criterion, stageId })),
+      ...existing.map((criterion) => {
+        const { _id, ...rest } = criterion.toObject();
+        return rest;
+      }),
+    ]);
   }
+}
 
-  // תנאי הסף של התכ"ם קודמים לכל השאר, כמו בעמודות המפ"ל
-  const criteria = templates.map((criterion) => ({
-    ...criterion,
-    stageId: stage._id,
-  }));
-  const existing = await CriterionModel.find({ stageId: stage._id }).sort({ _id: 1 });
-  await CriterionModel.deleteMany({ stageId: stage._id });
-  await CriterionModel.insertMany([
-    ...criteria,
-    ...existing.map((criterion) => {
-      const { _id, ...rest } = criterion.toObject();
-      return rest;
-    }),
-  ]);
+/**
+ * מה לא תקין בשלבי החובה: שלב חסר, ניקוד בשלב ברירה, או תנאי סף של התכ"ם שלא בשלב שלו.
+ * רשימה ריקה = תקין. אותו כלל בבדיקת המעבר לוועדה ובלקוח (takamThresholds.ts).
+ */
+export function mandatoryStageIssues(
+  stages: (StageLike & { _id: unknown })[],
+  criteria: { stageId: unknown; name: string; type: string }[]
+): string[] {
+  const issues: string[] = [];
+  for (const { kind, name } of MANDATORY_STAGES) {
+    const stage = stages.find((item) => item.kind === kind);
+    if (!stage) {
+      issues.push(`חסר שלב החובה "${name}"`);
+      continue;
+    }
+    const inStage = criteria.filter((criterion) => String(criterion.stageId) === String(stage._id));
+    if ((stage.weightPercent ?? 0) !== 0 || inStage.some((criterion) => criterion.type !== "BOOLEAN")) {
+      issues.push(`"${stage.name}" הוא שלב ברירה: משקל 0 ותנאי סף בלבד, בלי ניקוד`);
+    }
+  }
+  for (const criterion of criteria) {
+    if (criterion.type !== "BOOLEAN") continue;
+    if (criterion.name !== TAKAM_EDUCATION_CRITERION && criterion.name !== TAKAM_EXPERIENCE_CRITERION) continue;
+    const target = stages.find((stage) => stage.kind === mandatoryKindOf(criterion.name));
+    if (target && String(target._id) !== String(criterion.stageId)) {
+      issues.push(`"${criterion.name}" צריך להיות בשלב "${target.name}"`);
+    }
+  }
+  return issues;
 }
 
 // ===== זיהוי תפקיד מטקסט (שם קובץ מפ"ל, כותרת) =====

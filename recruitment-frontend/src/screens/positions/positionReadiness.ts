@@ -4,7 +4,7 @@ import type { Position } from "../../types/position";
 import { hasScoredCriteria, sumCriteriaWeights, sumStageWeights } from "../stages/stageForms";
 import type { Criterion, Stage } from "../../types/stage";
 import { describeMissing, missingManagerRequestFields } from "./managerRequest";
-import { isMatchingTakamCriterion, takamThresholdIssues } from "./takamThresholds";
+import { isMatchingTakamCriterion, mandatoryStageIssues, takamThresholdIssues } from "./takamThresholds";
 
 export interface ReadinessCheck {
   label: string;
@@ -55,6 +55,8 @@ export function buildReadinessChecks(
   // אותו כלל כמו בשרת (takamThresholdIssues): שני הקריטריונים, בדיוק כפי שהקטלוג מייצר לתפקיד ולרמה.
   // תג "תכ״ם" לבדו לא מספיק, כי שם או תוכן שנערכו כבר אינם תנאי הסף של התפקיד
   const takamIssues = role ? takamThresholdIssues(allCriteria, role) : [];
+  // שלב 1 תנאי סף ושלב 2 השכלה: שלבי ברירה שהשרת בונה, וחובה בכל משרה
+  const stageIssues = mandatoryStageIssues(stages, allCriteria);
   const thresholds = allCriteria.filter((criterion) => criterion.type === "BOOLEAN");
   // סעיף 5.6.5: דרישות המנהל הן תנאי איכות. תנאי סף נוסף על אלה של התכ"ם דורש אישור מראש
   const extraThresholds = thresholds.filter((criterion) =>
@@ -126,6 +128,14 @@ export function buildReadinessChecks(
           : undefined,
       blocking: true,
       canRestoreTakam: Boolean(role) && takamIssues.length > 0,
+    },
+    {
+      label: "שלבי החובה: 1. תנאי סף, 2. השכלה",
+      passed: stageIssues.length === 0,
+      detail:
+        stageIssues.length > 0 ? `${stageIssues.join("; ")}. אפשר לבנות אותם מחדש בכפתור השחזור` : undefined,
+      blocking: true,
+      canRestoreTakam: stageIssues.length > 0,
     },
     {
       label: "התעריף המרבי בגבולות התכ״ם",

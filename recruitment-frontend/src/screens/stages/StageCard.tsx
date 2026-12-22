@@ -5,6 +5,7 @@ import { Badge, Button, Card, Heading, Text } from "../../design-system/componen
 import { useAction } from "../../hooks/useAction";
 import { useForm } from "../../hooks/useForm";
 import { criteriaApi, stagesApi } from "../../services/entities";
+import { STAGE_KIND_LABELS } from "../../types/stage";
 import type { Criterion, Stage } from "../../types/stage";
 import { CriteriaTable } from "./CriteriaTable";
 import { CriterionEditor } from "./CriterionEditor";
@@ -47,6 +48,8 @@ export function StageCard({
   const [isOpen, setIsOpen] = useState(true);
   // null = סגור, "new" = קריטריון חדש, אחרת מזהה הקריטריון בעריכה
   const [editing, setEditing] = useState<string | null>(null);
+  // שלב חובה (תנאי סף / השכלה): שלב ברירה שהשרת בנה. לא נמחק, לא זז, משקלו 0 ובו רק תנאי סף
+  const isMandatory = Boolean(stage.kind);
 
   const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -98,7 +101,8 @@ export function StageCard({
               משקל {stage.weightPercent ?? 0}%
             </Badge>
             <Badge tone="draft">{criteria.length} קריטריונים</Badge>
-            {!readOnly && (
+            {stage.kind && <Badge tone="pending">{STAGE_KIND_LABELS[stage.kind]}</Badge>}
+            {!readOnly && !isMandatory && (
               <>
                 <Button variant="secondary" disabled={isFirst} aria-label="הזזה למעלה" onClick={() => onMove("up")}>
                   ↑
@@ -118,16 +122,18 @@ export function StageCard({
             <form onSubmit={handleSave} noValidate>
               {/* fieldset נועל את כל שדות השלב בבת אחת */}
               <fieldset className="form-fieldset" disabled={readOnly}>
-                <StageFields form={form} />
+                <StageFields form={form} weightLocked={isMandatory} />
               </fieldset>
               {!readOnly && (
                 <div className="page__actions">
                   <Button type="submit" disabled={action.isRunning}>
                     {action.isRunning ? "שומר..." : "שמירת השלב"}
                   </Button>
-                  <Button type="button" variant="danger" onClick={handleDeleteStage}>
-                    מחיקת השלב
-                  </Button>
+                  {!isMandatory && (
+                    <Button type="button" variant="danger" onClick={handleDeleteStage}>
+                      מחיקת השלב
+                    </Button>
+                  )}
                 </div>
               )}
             </form>
@@ -139,6 +145,14 @@ export function StageCard({
                   <WeightMeter total={sumCriteriaWeights(criteria)} label="סכום משקלי הקריטריונים" />
                 )}
               </div>
+
+              {isMandatory && (
+                <Text>
+                  {stage.kind === "EDUCATION"
+                    ? "שלב ברירה: המועמד עובר רק אם הוא עומד באחת מחלופות ההשכלה של התפקיד בתכ״ם. אין כאן ניקוד, והמשקל 0."
+                    : "שלב ברירה: המועמד עובר רק אם הוא עומד בכל תנאי הסף. אין כאן ניקוד, והמשקל 0."}
+                </Text>
+              )}
 
               {!readOnly && takamIssues.length > 0 && (
                 <>
@@ -181,6 +195,7 @@ export function StageCard({
               ) : (
                 <CriterionEditor
                   stageId={stage._id}
+                  booleanOnly={isMandatory}
                   criterion={criteria.find((item) => item._id === editing)}
                   onSaved={() => {
                     setEditing(null);

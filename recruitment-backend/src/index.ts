@@ -5,6 +5,7 @@ import { connectDB } from "./config/db";
 import apiRoutes from "./routes";
 import { errorHandler } from "./middleware/errorHandler";
 import { describeSyncResult, syncTakamCatalog } from "./services/takamCatalog.service";
+import { migrateMandatoryStages } from "./services/mandatoryStagesMigration";
 
 dotenv.config();
 
@@ -16,10 +17,15 @@ const PORT = process.env.PORT || 5000;
 
 // הסנכרון רץ אחרי החיבור ולא חוסם את עליית השרת. כשל בו נרשם בלוג בלבד,
 // והמשרות ממשיכות לעבוד מול הקטלוג שכבר במסד
-connectDB()
-  .then(() => syncTakamCatalog())
+const db = connectDB();
+db.then(() => syncTakamCatalog())
   .then((result) => console.log(describeSyncResult(result)))
   .catch((error) => console.error("סנכרון קטלוג התכ\"ם נכשל:", error));
+
+// משרות קיימות מקבלות את שלבי החובה (1. תנאי סף, 2. השכלה). כשל נרשם בלוג, והשמירה הבאה של משרה תשלים
+db.then(() => migrateMandatoryStages())
+  .then((count) => count > 0 && console.log(`שלבי החובה נוספו ל-${count} משרות`))
+  .catch((error) => console.error("הוספת שלבי החובה למשרות קיימות נכשלה:", error));
 
 app.get("/", (_req, res) => {
   res.send("Recruitment Backend API is running");

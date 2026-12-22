@@ -19,10 +19,18 @@ type CriterionEditorProps = {
   criterion?: Criterion;
   onSaved: () => void;
   onCancel: () => void;
+  /** שלב ברירה (שלב חובה): רק תנאי סף, בלי ניקוד */
+  booleanOnly?: boolean;
 };
 
-export function CriterionEditor({ stageId, criterion, onSaved, onCancel }: CriterionEditorProps) {
-  const form = useForm(criterion ? criterionToForm(criterion) : EMPTY_CRITERION_FORM);
+export function CriterionEditor({ stageId, criterion, onSaved, onCancel, booleanOnly = false }: CriterionEditorProps) {
+  const form = useForm(
+    criterion
+      ? criterionToForm(criterion)
+      : booleanOnly
+        ? { ...EMPTY_CRITERION_FORM, type: "BOOLEAN" }
+        : EMPTY_CRITERION_FORM
+  );
   const action = useAction();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -41,7 +49,7 @@ export function CriterionEditor({ stageId, criterion, onSaved, onCancel }: Crite
   return (
     <form className="criterion-editor" onSubmit={handleSubmit} noValidate>
       <ErrorAlert message={action.error} />
-      <CriterionFields form={form} autoFocus />
+      <CriterionFields form={form} autoFocus booleanOnly={booleanOnly} />
 
       <div className="page__actions">
         <Button type="submit" disabled={action.isRunning}>

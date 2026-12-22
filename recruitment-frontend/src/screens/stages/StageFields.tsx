@@ -3,7 +3,8 @@ import type { FormApi } from "../../hooks/useForm";
 import type { StageFormValues } from "./stageForms";
 
 /** שדות שלב: משותפים לכרטיס השלב של משרה ולעורך התבנית של קטגוריה */
-export function StageFields({ form }: { form: FormApi<StageFormValues> }) {
+/** weightLocked: שלב ברירה (שלב חובה), שמשקלו תמיד 0 */
+export function StageFields({ form, weightLocked = false }: { form: FormApi<StageFormValues>; weightLocked?: boolean }) {
   return (
     <div className="stage-card__grid">
       <InputField form={form} name="name" label="שם השלב *" />
@@ -11,10 +12,11 @@ export function StageFields({ form }: { form: FormApi<StageFormValues> }) {
         form={form}
         name="weightPercent"
         label="משקל במשרה (%) *"
-        hint="0 לשלב של תנאי סף"
+        hint={weightLocked ? "שלב ברירה (עובר / לא עובר): המשקל תמיד 0" : "0 לשלב של תנאי סף"}
         type="number"
         min="0"
         max="100"
+        disabled={weightLocked}
       />
       <InputField
         form={form}

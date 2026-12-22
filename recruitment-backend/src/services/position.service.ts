@@ -35,6 +35,7 @@ import {
   assertRateWithinTakam,
   buildTakamSnapshot,
   buildTakamThresholdCriteria,
+  ensureMandatoryStages,
   getActiveTakamRole,
 } from "./takamPosition.service";
 
@@ -316,6 +317,9 @@ export async function updatePosition(
   if (updated && snapshot && roleChanged) await applyTakamThresholds(positionId, snapshot);
   else if (updated && snapshot && missingThresholds.length > 0) {
     await applyTakamThresholds(positionId, snapshot, missingThresholds);
+  } else if (updated && !locked && !transition) {
+    // משרה מלפני שלבי החובה מקבלת אותם (תנאי סף, ואז השכלה) בשמירה הבאה שלה, גם בלי תפקיד מהקטלוג
+    await ensureMandatoryStages(positionId);
   }
   return updated;
 }
@@ -328,8 +332,9 @@ export async function restoreTakamThresholds(positionId: string): Promise<boolea
   const position = await positionRepository.getById(positionId);
   if (!position) return false;
   await assertStagesEditable(positionId);
-  if (!position.takamRole) throw new BadRequestError('למשרה לא נבחר תפקיד מקטלוג התכ"ם, ולכן אין ממה לשחזר תנאי סף');
-  await applyTakamThresholds(positionId, position.takamRole);
+  // בלי תפקיד מהקטלוג אין ממה ליצור תנאי סף, אבל שלבי החובה עצמם נבנים
+  if (!position.takamRole) await ensureMandatoryStages(positionId);
+  else await applyTakamThresholds(positionId, position.takamRole);
   return true;
 }
 

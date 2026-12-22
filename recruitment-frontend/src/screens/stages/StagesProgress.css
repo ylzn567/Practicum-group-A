@@ -1,0 +1,199 @@
+/* פס ההתקדמות של השלבים: נשאר בראש המסך כל עוד גוללים באזור השלבים */
+.stages-progress {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  background: var(--rf-paper-raised);
+  border: 1px solid var(--rf-line);
+  border-radius: 8px;
+  box-shadow: var(--rf-shadow);
+}
+
+.stages-progress__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-family: var(--rf-font-display);
+}
+
+.stages-progress__where {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.stages-progress__count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rf-ink-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stages-progress__current {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--rf-ink);
+}
+
+.stages-progress__meta {
+  font-size: 12.5px;
+  color: var(--rf-ink-muted);
+  white-space: nowrap;
+}
+
+.stages-progress__ready {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rf-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stages-progress__ok {
+  color: var(--rf-status-success);
+}
+
+.stages-progress__track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--rf-line);
+  overflow: hidden;
+}
+
+/* בכיוון RTL המילוי מתחיל מימין, כמו סדר השלבים */
+.stages-progress__fill {
+  display: block;
+  height: 100%;
+  background: var(--rf-primary);
+  border-radius: inherit;
+  transition: width 0.25s ease;
+}
+
+.stages-progress__fill--done {
+  background: var(--rf-status-success);
+}
+
+.stages-progress__steps {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 2px;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.stages-progress__steps li {
+  flex: 1 1 0;
+  min-width: 150px;
+}
+
+.stages-progress__step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-family: var(--rf-font-display);
+  color: var(--rf-ink-muted);
+  cursor: pointer;
+  text-align: start;
+}
+
+.stages-progress__step:hover {
+  background: color-mix(in srgb, var(--rf-primary) 8%, transparent);
+}
+
+.stages-progress__step:focus-visible {
+  outline: 2px solid var(--rf-primary);
+  outline-offset: 1px;
+}
+
+.stages-progress__step--active {
+  color: var(--rf-ink);
+  border-color: color-mix(in srgb, var(--rf-primary) 45%, transparent);
+  background: color-mix(in srgb, var(--rf-primary) 12%, transparent);
+}
+
+.stages-progress__dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--rf-line-strong);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--rf-ink-faint);
+  background: var(--rf-paper-raised);
+}
+
+.stages-progress__step--ready .stages-progress__dot {
+  border-color: var(--rf-status-success);
+  background: var(--rf-status-success);
+  color: var(--rf-paper-raised);
+}
+
+.stages-progress__step--attention .stages-progress__dot {
+  border-color: var(--rf-status-pending);
+  color: var(--rf-status-pending);
+}
+
+.stages-progress__step--active .stages-progress__dot {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rf-primary) 25%, transparent);
+}
+
+.stages-progress__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stages-progress__label {
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stages-progress__lock {
+  font-weight: 600;
+  color: var(--rf-status-pending);
+}
+
+.stages-progress__sub {
+  font-size: 11.5px;
+  color: var(--rf-ink-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stages-progress__step--attention .stages-progress__sub {
+  color: var(--rf-status-pending);
+}
+
+.stages-progress__warning {
+  margin: 0;
+  font-family: var(--rf-font-display);
+  font-size: 12.5px;
+  color: var(--rf-status-pending);
+}

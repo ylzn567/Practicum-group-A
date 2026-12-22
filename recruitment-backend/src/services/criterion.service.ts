@@ -1,4 +1,6 @@
+import { BadRequestError } from "../middleware/errorHandler";
 import { CriterionModel, criterionRepository } from "../models/criterion.model";
+import { stageRepository } from "../models/stage.model";
 import { Criterion } from "../types";
 import { assertStageEditable } from "./positionWorkflow";
 
@@ -29,8 +31,18 @@ function changesTakamContent(stored: Criterion, changes: Partial<Criterion>): bo
   );
 }
 
+/** שלבי החובה (תנאי סף, השכלה) הם שלבי ברירה: עובר / לא עובר, בלי ניקוד */
+async function assertTypeFitsStage(stageId: unknown, type: unknown): Promise<void> {
+  if (!stageId || type === "BOOLEAN") return;
+  const stage = await stageRepository.getById(String(stageId));
+  if (stage?.kind) {
+    throw new BadRequestError(`"${stage.name}" הוא שלב ברירה, ולכן אפשר להוסיף בו רק תנאי סף (עובר / לא עובר) ולא קריטריון מנוקד`);
+  }
+}
+
 export async function createCriterion(data: Partial<Criterion>): Promise<Criterion> {
   await assertStageEditable(data?.stageId);
+  await assertTypeFitsStage(data?.stageId, data?.type);
   return criterionRepository.add(withoutSource(data));
 }
 
@@ -46,6 +58,7 @@ export async function updateCriterion(
     await assertStageEditable(changes.stageId);
   }
   const data = withoutSource(changes);
+  await assertTypeFitsStage(data.stageId ?? criterion.stageId, data.type ?? criterion.type);
   // תנאי סף מהתכ"ם שנערך כבר לא זהה לקטלוג: הוא הופך לתנאי סף ידני, ושמירת המשרה תחזיר את המקורי
   if (criterion.source === "TAKAM" && changesTakamContent(criterion, data)) {
     return CriterionModel.findByIdAndUpdate(

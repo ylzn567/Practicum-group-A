@@ -3,6 +3,12 @@
 export type CriterionType = "BOOLEAN" | "SCORED";
 export type ScoringMethod = "RATIO" | "DIRECT";
 
+/**
+ * שלבי החובה של משרה מהתכ"ם, שהשרת בונה ומסמן: 1. תנאי סף (ניסיון), 2. השכלה.
+ * שניהם שלבי ברירה (עובר / לא עובר, משקל 0), ואי אפשר למחוק אותם או להזיז אותם.
+ */
+export type StageKind = "THRESHOLD" | "EDUCATION";
+
 export interface Stage {
   _id: string;
   positionId: string;
@@ -10,7 +16,13 @@ export interface Stage {
   order?: number;
   weightPercent?: number;
   quota?: number;
+  kind?: StageKind;
 }
+
+export const STAGE_KIND_LABELS: Record<StageKind, string> = {
+  THRESHOLD: "שלב חובה · תנאי סף",
+  EDUCATION: "שלב חובה · השכלה",
+};
 
 export interface Criterion {
   _id: string;

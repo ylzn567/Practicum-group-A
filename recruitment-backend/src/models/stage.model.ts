@@ -14,4 +14,6 @@ export const { Model: StageModel, repository: stageRepository } =
   defineEntity<Stage>("Stage", {
     positionId: { type: Schema.Types.ObjectId, ref: "Position", required: true },
     ...stageFields,
+    // רק במשרה ולא בתבנית של סוג משרה: שלבי החובה נבנים מהתכ"ם (ensureMandatoryStages)
+    kind: { type: String, enum: ["THRESHOLD", "EDUCATION"] },
   });
